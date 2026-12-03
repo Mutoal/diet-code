@@ -3,6 +3,7 @@
 
 Run from the root of the target repository. Prints one of: skip, incremental, full
 and writes the list of changed files to .diet-code/changed_files.txt.
+After a finished run, call it again with --record incremental|full.
 
 Reads .diet-code/state.json (created if missing) and .diet-code/config.yaml (optional).
 """
@@ -40,12 +41,24 @@ def git(*args):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--full", action="store_true", help="force a full run")
+    parser.add_argument("--record", choices=["incremental", "full"],
+                        help="after a finished run: save it to state so the next run starts from here")
     args = parser.parse_args()
 
     cfg = load_config()
     state = json.loads(STATE.read_text()) if STATE.exists() else {}
     head = git("rev-parse", "HEAD").strip()
     today = dt.date.today()
+
+    if args.record:
+        state.update(last_run_commit=head, last_run_date=today.isoformat(), last_run_type=args.record)
+        state.pop("carried_over", None)
+        if args.record == "full":
+            state["last_full_run_date"] = today.isoformat()
+        STATE_DIR.mkdir(exist_ok=True)
+        STATE.write_text(json.dumps(state, indent=2) + "\n")
+        print(f"recorded {args.record} run at {head[:7]}")
+        return
 
     last_commit = state.get("last_run_commit")
     last_full = state.get("last_full_run_date")
@@ -74,6 +87,8 @@ def main():
     (STATE_DIR / "changed_files.txt").write_text("\n".join(changed))
     if total < cfg["change_threshold_lines"]:
         # Carry over: do not move last_run_commit, so changes accumulate until the threshold.
+        state["carried_over"] = {"lines": total, "checked": today.isoformat()}
+        STATE.write_text(json.dumps(state, indent=2) + "\n")
         print("skip")
     else:
         print("incremental")

@@ -14,10 +14,14 @@ Skills speak in abstract operations. This file maps them to the `gh` CLI. An MCP
 
 ## Labels (state machine)
 
-`diet:hypothesis` -> `diet:confirmed` | `diet:rejected` -> `diet:specified` -> `diet:in-progress` -> `diet:verified`
+`diet:hypothesis` -> `diet:confirmed` | `diet:rejected` -> `diet:specified` -> `diet:in-progress` -> `diet:verified` | `diet:blocked`
+
+`diet:blocked` means verification failed. No new execute work starts while a blocked issue is open.
 
 ## Permissions per phase
 
 - scan, triage, investigate: read code, write issues. No push.
 - execute: push a branch, open a PR. Cannot merge or edit acceptance criteria.
 - verify: comment and review. A human merges (branch protection).
+
+The agent files in `agents/` limit each phase's tools, which prevents accidental edits. They are not a security boundary: an agent with a shell can still write files. The guarantees that hold are the token permissions above, the frozen-test hash checked by the verifier, and branch protection.

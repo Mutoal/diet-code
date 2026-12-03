@@ -9,7 +9,7 @@ Gather signals. Do not decide what is a problem yet; that is triage's job. Keepi
 
 ## Scope
 
-- Incremental run: the changed files from `scripts/change_budget.py`, compared against the codebase index so new code that repeats old code is still caught.
+- Incremental run: the files in `.diet-code/changed_files.txt`, compared against the codebase index so new code that repeats old code is still caught.
 - Full run: the whole repository.
 
 ## Signals to collect
@@ -18,14 +18,14 @@ Prefer existing tools and scripts over reading code yourself.
 
 | Signal | What it means | How |
 | --- | --- | --- |
-| Duplication | The same knowledge in two places | Duplicate detectors (e.g. jscpd), plus index lookup for near-duplicates across front end and back end |
+| Duplication | The same knowledge in two places | `python ../../scripts/build_index.py --query` (add `--all` on a full run): exact, near and same-name matches against the whole codebase. A duplicate detector such as jscpd adds block-level matches |
 | Dead code | Never called, never run | Unused export/dependency tools for the language (e.g. knip, vulture) |
 | Hotspots | Complex and frequently changed | git log churn x size/complexity (Tornhill) |
 | Temporal coupling | Files that always change together | git log co-change analysis |
 | Competing patterns | Two ways of doing one thing | Compare against `.diet-code/patterns.md` |
 | Doc drift | Docs describe code that changed or no longer exists | Compare doc references to current symbols |
 
-Pick the lens in `../../references/lenses/` that matches the repo (front end, back end, data) for stack-specific signals.
+Load `../../references/lenses/cross-boundary.md` on every run: duplication between parts of the system (front end and back end, code and SQL) is the most common kind and no single-stack tool sees it. Then pick the lens in `../../references/lenses/` that matches the repo (front end, back end, data) for stack-specific signals.
 
 ## Output
 

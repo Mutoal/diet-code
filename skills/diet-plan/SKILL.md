@@ -14,6 +14,12 @@ Plan the change so that every step leaves the code working.
 3. **Make the change easy, then make the easy change** (Beck). Structural tidying goes in its own steps, separate from behaviour changes.
 4. **Large moves use a strangler fig**: route callers to the new single source one by one, then delete the old.
 
+## Where the single source of truth goes
+
+- **Evolve, don't rewrite (Gall's law).** A complex system that works grew from a simple one that worked. Pick the copy that is already in use and tested as the survivor and move callers to it. Do not design a new third version to replace both.
+- **Respect rates of change (shearing layers).** Code that changes weekly and code that changes yearly should not be merged into one unit, even when they look alike today. Put shared knowledge in the slower, more stable layer and let the fast layer depend on it, never the reverse.
+- **Keep the interface small.** The result should be a deeper module: less to know from outside than before.
+
 ## Output
 
-The graph as an ordered list of steps (leaves first), each with: what changes, what proves it is safe, and expected effect on production line count. Attach to the issue.
+The graph as an ordered list of steps (leaves first), each with: what changes, what proves it is safe, and expected effect on production line count. List every public interface the plan touches (exported functions, API routes, schemas, CLI flags). Attach to the issue.

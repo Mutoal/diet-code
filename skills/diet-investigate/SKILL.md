@@ -17,7 +17,7 @@ Before concluding something can go, find out why it is there:
 
 ## Check what "duplicate" really means
 
-DRY is about knowledge, not text. Two similar-looking functions can encode different rules that change for different reasons; merging them creates coupling. Two different-looking ones can encode the same rule. Look at bounded contexts and how each copy is used.
+DRY is about knowledge, not text. Two similar-looking functions can encode different rules that change for different reasons; merging them creates coupling. Two different-looking ones can encode the same rule. Look at bounded contexts and how each copy is used. A useful test is rate of change (shearing layers): if git history shows the copies changing at different times for different reasons, they are probably different knowledge that happens to look alike today.
 
 Conway's law helps here: duplication often follows team or session boundaries. Note which one, since it tells the plan where the single source of truth should live.
 

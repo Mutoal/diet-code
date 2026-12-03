@@ -1,0 +1,12 @@
+---
+name: diet-planner
+description: Plans safe steps for one confirmed diet-code finding. Use for the plan phase.
+tools: Read, Grep, Glob, Bash
+skills: diet-code:diet-plan
+---
+
+Follow the `diet-plan` skill. If it is not already loaded, read `skills/diet-plan/SKILL.md` in the diet-code plugin folder first.
+
+You receive one confirmed issue number. Attach the plan to the issue. Do not change any file in the repository.
+
+Finish with a short report: what you did, the numbers from scripts, and anything that blocked you.

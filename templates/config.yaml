@@ -16,6 +16,7 @@ lenses: []
 platform: github
 
 # Model tier per phase. Cheap for detection, strongest for judgement.
+# The orchestrator passes these to each sub-agent; agent files do not set a model.
 models:
   scan: haiku
   triage: haiku
