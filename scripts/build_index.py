@@ -33,7 +33,7 @@ SKETCH_SIZE = 32
 BRACE_PATTERNS = {
     "js": [
         r"^[ \t]*(?:export\s+)?(?:default\s+)?(?:async\s+)?function\s*\*?\s*(\w+)",
-        r"^[ \t]*(?:export\s+)?(?:const|let|var)\s+(\w+)[^=\n]*=\s*(?:async\s*)?(?:\([^)]*\)|\w+)[^=\n]*=>",
+        r"^[ \t]*(?:export\s+)?(?:const|let|var)\s+(\w+)[^=\n]*=\s*(?:async\s*)?(?:\([^)]*\)|\w+)\s*(?::[^=\n]*)?=>",
     ],
     "go": [r"^func\s+(?:\([^)]*\)\s*)?(\w+)"],
     "rust": [r"^[ \t]*(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?fn\s+(\w+)"],

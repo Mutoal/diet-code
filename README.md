@@ -49,6 +49,16 @@ The skills use the open `SKILL.md` format. Copy the `skills/` folder into your a
 
 Copy `templates/config.yaml` to `.diet-code/config.yaml` in your repo and adjust thresholds, full-run frequency and the model used for each phase. For a scheduled run on GitHub, copy `templates/diet-code.yml` to `.github/workflows/`; with Claude Code, a scheduled task that runs `diet-run` works too.
 
+## Example: a CPG analytics stack
+
+`evals/fixtures/cpg-analytics` is a small sell-through and revenue app for a made-up snack company: a FastAPI service that ingests retailer feeds, a React dashboard, and dbt marts. It is the kind of system Mutoal builds for consumer packaged goods companies, and it carries the bloat such systems collect: pack sizes defined in four places, net revenue computed four slightly different ways, dead exports and models, and a few things that look removable and are not.
+
+```
+python evals/make_fixture_repo.py /tmp/shelfview    # builds it as a git repo with 17 commits of history
+```
+
+Then run `diet-run` there. See [evals/README.md](evals/README.md) for scoring.
+
 ## Works alongside
 
 diet-code is a maintenance crew, not a build-time assistant. It pairs well with interactive skills you use while building (for example Matt Pocock's skills): those keep quality high at the source; diet-code cleans up what slips through.

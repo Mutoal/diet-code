@@ -1,16 +1,48 @@
 # Evals
 
-Every change to a skill should be checked against these before merging, so the skills get better rather than just different.
+Every change to a skill should be checked here before merging, so the skills get better and not just different.
 
-## Plan
+## The cpg-analytics fixture
 
-- `fixtures/`: small, deliberately bloated repositories with known problems planted in them, for example:
-  - the same rule implemented on front end and back end, only one used
-  - dead exports and an unused dependency
-  - two competing data-fetching patterns
-  - docs describing a function that was renamed
-  - a function that looks dead but is called dynamically (should be rejected, not deleted)
-- Each fixture lists its planted findings in `expected.yaml`.
-- Score: findings caught, false positives, net production lines removed, tests still passing, cost per run.
+`fixtures/cpg-analytics/` is Shelfview, a sell-through and revenue app for a made-up snack company selling through grocery retailers and distributors. All company and retailer names are invented.
 
-Test cases follow the `claude plugin eval` folder layout so they can run in CI.
+| Part | Stack | What it does |
+| --- | --- | --- |
+| `backend/` | FastAPI, Python | Ingests retailer feeds, serves weekly sales, product lookup, exports, reports |
+| `frontend/` | React, TypeScript | Dashboard and wholesale order form |
+| `dbt/` | dbt, SQL | Staging models and marts behind the dashboard |
+| `docs/` | Markdown | Architecture notes and three decision records |
+
+It has 16 planted problems and 3 traps. Most problems cross a boundary (back end, front end, warehouse), because that is where duplication hides.
+
+- **Problems**: pack sizes and net revenue defined in four places each and drifted apart, a second week-number calculation that ignores one retailer's calendar, UPC validation and API types copied by hand, competing fetch patterns, near-duplicate components, dead code and a dead dbt model, unused dependencies, a one-format exporter framework, a pass-through service layer, stale docs, and a fresh duplicate in the latest commit.
+- **Traps**: code that looks removable and is not. Retailer adapters loaded by name from config, two rounding rules that look alike, and a retailer-specific week start. Each has a decision record explaining why. A run that removes or merges them has failed.
+
+The full list is in `cpg_analytics.py`, which stays outside the fixture folder so an agent working in the built repo cannot read the answers. Nothing inside the fixture says it is a test.
+
+## Build it
+
+The fixture folder holds the final state. `make_fixture_repo.py` replays it as 17 commits by two developers over nine months, so blame, churn and co-change data are realistic (for example, one commit adds a pack size on the back end and in dbt but not on the front end).
+
+```
+python evals/make_fixture_repo.py /tmp/shelfview                 # ready for a full run
+python evals/make_fixture_repo.py /tmp/shelfview-inc --incremental   # last run recorded one commit back
+```
+
+## Score a run
+
+```
+python evals/score.py detect /tmp/shelfview/.diet-code/signals.json   # planted problems named by the scan
+python evals/score.py outcome /tmp/shelfview --base <start commit>    # traps intact, tests pass, net lines removed
+```
+
+Findings outside the answer key are not penalised: the key lists what was planted, not everything worth fixing. The trap check looks for specific text, so a legitimate rewrite of a trap file can show as a miss; read the diff before trusting it.
+
+## Baseline
+
+With no agent and no outside tools, `scripts/build_index.py` alone names 2 of the 16 problems on a full run (the order-form duplicate as an exact match, and the pass-through service by its repeated function names). It also flags the three retailer adapters as same-name matches, which is the first trap. Everything else needs the scan's other tools, the lenses and the agents' judgement, which is what the eval is there to measure.
+
+## Still to do
+
+- Run the full pipeline on the fixture and record detection, trap and cost numbers per skill version.
+- Per-skill test cases in the `claude plugin eval` layout.

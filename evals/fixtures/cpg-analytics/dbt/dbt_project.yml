@@ -1,0 +1,11 @@
+name: shelfview
+version: "1.0.0"
+profile: shelfview
+model-paths: ["models"]
+macro-paths: ["macros"]
+models:
+  shelfview:
+    staging:
+      +materialized: view
+    marts:
+      +materialized: table
