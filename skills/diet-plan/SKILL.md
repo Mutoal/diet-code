@@ -35,7 +35,7 @@ If the only available fix could be subtly wrong and still look right, say so in 
 
 ## Behaviour-changing findings
 
-For a finding labelled `diet:needs-human`, split the plan in two: steps that keep behaviour (tests, tidying, removing copies that are identical) and steps that change it. Say what a person has to decide before the second part can go ahead.
+For a finding labelled `diet:needs-human`, split the plan in two: steps that keep behaviour (tests, tidying, removing copies that are identical) and steps that change it. Open the first part as a new issue of its own, labelled `diet:confirmed` only and linked to the original, so it can go ahead now. In the original, say what a person has to decide before the rest can.
 
 ## Output
 

@@ -15,11 +15,14 @@ lenses: []
 # Where findings are tracked: github, gitlab, or local (files under .diet-code/, nothing leaves the machine).
 platform: github
 
-# Model tier per phase. Cheap for detection, strongest for judgement.
-# The orchestrator passes these to each sub-agent; agent files do not set a model.
+# Unreferenced code newer than this is treated as unfinished, not dead.
+dead_code_min_age_days: 14
+
+# Model per phase. scripts/run_plan.py resolves these; agent files do not set a model.
+# The scan stays on the middle tier: on the test repo the cheapest tier missed up to a third of the planted problems.
 models:
-  scan: haiku
-  triage: haiku
+  scan: sonnet
+  triage: sonnet
   investigate: sonnet
   plan: opus
   specify: sonnet

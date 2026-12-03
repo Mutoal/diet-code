@@ -33,3 +33,5 @@ If a tool is not installed, try running it without installing (`npx --yes <tool>
 ## Output
 
 A JSON list written to `.diet-code/signals.json`: each item has `kind`, `locations`, `evidence` (raw tool output or numbers) and `source` (which tool). No opinions, no fixes.
+
+Work through the table row by row, then through each lens, and write something for every one: the signals found, or one record with empty `locations` and `evidence: "checked, none found"`. Sort the list by `kind`, then by first location. A fixed checklist and a fixed order are what make two scans of the same code come out the same.
