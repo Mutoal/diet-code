@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
+# local run state when testing diet-code on itself
+.diet-code/index/

@@ -1,0 +1,30 @@
+# diet-code for agents
+
+This repository contains skills for reducing code bloat. If your agent does not load `SKILL.md` skills natively, use this file as the entry point.
+
+## Entry point
+
+To run a maintenance pass on a repository, read and follow `skills/diet-run/SKILL.md`. It decides which other skills to run and in what order.
+
+## Skills
+
+| Skill | Path | Purpose |
+| --- | --- | --- |
+| diet-run | skills/diet-run/SKILL.md | Orchestrator: picks run type, dispatches phases, keeps state |
+| diet-scan | skills/diet-scan/SKILL.md | Collect cheap signals of bloat |
+| diet-triage | skills/diet-triage/SKILL.md | Turn signals into ranked, named hypotheses |
+| diet-investigate | skills/diet-investigate/SKILL.md | Confirm or reject a hypothesis |
+| diet-plan | skills/diet-plan/SKILL.md | Plan safe steps (Mikado graph) |
+| diet-specify | skills/diet-specify/SKILL.md | Write spec, acceptance criteria, issues |
+| diet-execute | skills/diet-execute/SKILL.md | Implement in small reversible steps |
+| diet-verify | skills/diet-verify/SKILL.md | Independently check the goal was met |
+| diet-docs-sync | skills/diet-docs-sync/SKILL.md | Keep docs and names consistent with code |
+
+Shared material lives in `references/` (vocabulary, domain lenses, platform commands) and `scripts/` (deterministic checks).
+
+## Rules every phase follows
+
+- Prefer deletion. The best change removes code and keeps behaviour.
+- Do not remove anything until you know why it exists.
+- Never edit the acceptance criteria or frozen tests of the task you are implementing.
+- Report numbers from `scripts/`, not from your own estimate.
