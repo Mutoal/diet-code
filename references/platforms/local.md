@@ -1,0 +1,52 @@
+# Platform: local files
+
+For repositories with no issue tracker, for dry runs, and for evals. Nothing leaves the machine: no issues, pull requests or pushes are created anywhere. Do not call `gh` or `glab` on this platform.
+
+Everything lives under `.diet-code/` in the target repo. Keep that folder out of commits (add `.diet-code/` to `.git/info/exclude` if it is not already ignored), so the ledger stays visible whichever branch is checked out.
+
+| Operation | How |
+| --- | --- |
+| List findings | Read `.diet-code/issues/*.md` |
+| Open issue | Write `.diet-code/issues/<NNN>-<slug>.md`, numbered from 001 |
+| Create sub-issue | A new issue file with `parent: <NNN>` |
+| Comment | Append under `## Comments` with a `### <phase>, <date>` heading |
+| Change label | Edit the `labels` line |
+| Close | Set `state: closed` and say why in a comment |
+| Open PR | Commit on a branch `diet/<NNN>-<slug>` cut from the base branch, then write `.diet-code/pulls/<NNN>.md` |
+| Review | Append `## Review` to the pull file: pass or fail per check, then `approved` or `changes requested` |
+
+Phases without editing tools (the verifier) make these changes with a shell command that appends to or rewrites the one line, never with a broader edit.
+
+## Issue file
+
+```
+---
+id: 004
+title: Net revenue is computed four ways
+labels: [diet:hypothesis]
+state: open
+parent:
+---
+
+Body: the claim, the evidence, then whatever each phase adds.
+
+## Comments
+```
+
+## Pull file
+
+```
+---
+issue: 004
+branch: diet/004-net-revenue
+base: main
+base_commit: <sha the branch was cut from>
+status: open
+---
+
+What changed, step by step, with the commit for each step.
+```
+
+Never merge a `diet/` branch and never delete one. Return to the base branch when a phase finishes, so the next phase starts from a known place. A person reviews the branches and merges what they want.
+
+Labels and the rule that a blocked issue stops further execute work are the same as in `github.md`.
