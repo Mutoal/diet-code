@@ -21,6 +21,14 @@ DRY is about knowledge, not text. Two similar-looking functions can encode diffe
 
 Conway's law helps here: duplication often follows team or session boundaries. Note which one, since it tells the plan where the single source of truth should live.
 
+## Will the fix change behaviour?
+
+Removing dead code or merging identical copies leaves behaviour alone. Reconciling copies that have drifted does not: someone's numbers, validation or output will change, and which copy is right is a business decision. Where you can, run both versions on real inputs and record where they disagree.
+
+If the fix would change what the system does or reports, add `diet:needs-human` and state exactly what would change and for whom. Refactoring keeps behaviour; a tool that quietly changes a reported metric has stopped refactoring.
+
 ## Output
 
-Update the issue: `diet:confirmed` with the evidence and the proposed single source of truth, or `diet:rejected` with the reason. Record any reason-for-existing you discovered as a short decision record so the next session knows.
+Update the issue: `diet:confirmed` with the evidence and the proposed single source of truth, or `diet:rejected` with the reason. Add `diet:needs-human` where it applies.
+
+If you found a non-obvious reason for code to exist, put a proposed decision record in the issue under `## Proposed decision record`. Do not write files in the repository: several investigations run at once, and docs-sync commits the records on its own branch.

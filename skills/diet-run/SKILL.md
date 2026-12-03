@@ -44,7 +44,7 @@ Run `python ../../scripts/build_index.py`. It re-parses only files whose content
 
 ## 5. Dispatch phases as separate sub-agents
 
-Separation is what makes the result trustworthy: nobody grades their own work. Give each agent only the inputs listed, and pass the model for its phase from config.
+Separation is what makes the result trustworthy: nobody grades their own work. Give each agent only the inputs listed, and pass the model for its phase from config. If config sets no models, use the cheapest tier for scan, triage and docs-sync, the middle tier for investigate, specify and execute, and the strongest for plan and verify.
 
 | Phase | Agent | Receives |
 | --- | --- | --- |
@@ -58,6 +58,10 @@ Separation is what makes the result trustworthy: nobody grades their own work. G
 | diet-docs-sync | diet-docs-syncer | files and symbols the run changed |
 
 In Claude Code these agents ship with the plugin, each limited to the tools its phase needs. In other tools, start a fresh session per phase with the same inputs. The verifier must never share a session with the implementer.
+
+A finding labelled `diet:needs-human` gets a plan and stops there: do not specify or execute it. Its fix changes behaviour, and that is a person's call. List these first in your summary, with what would change.
+
+Investigations may run in parallel. Everything from plan onward runs one finding at a time, because those phases switch branches in a shared working folder.
 
 If verification fails: label the issue `diet:blocked`, stop dispatching execute work for the rest of this run, and report it. Do not ask the implementer to argue with the verifier.
 

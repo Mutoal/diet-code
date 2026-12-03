@@ -28,6 +28,9 @@
 - Value engineering (Lawrence Miles, General Electric, 1940s)
 - Geoffrey Boothroyd and Peter Dewhurst, design for manufacture and assembly
 - Nam P. Suh, *Axiomatic Design*
+- Genichi Taguchi, robust design and the quality loss function
+- Walter Shewhart and W. Edwards Deming, statistical process control
+- Limit states design in structural codes (partial safety factors on loads and materials)
 - NASA Systems Engineering Handbook
 - Charles Perrow, *Normal Accidents*
 - Stewart Brand, *How Buildings Learn*

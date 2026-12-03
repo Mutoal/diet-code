@@ -13,9 +13,11 @@ Everything lives under `.diet-code/` in the target repo. Keep that folder out of
 | Change label | Edit the `labels` line |
 | Close | Set `state: closed` and say why in a comment |
 | Open PR | Commit on a branch `diet/<NNN>-<slug>` cut from the base branch, then write `.diet-code/pulls/<NNN>.md` |
-| Review | Append `## Review` to the pull file: pass or fail per check, then `approved` or `changes requested` |
+| Review | Write `.diet-code/reviews/<NNN>.md`: pass or fail per check, then `approved` or `changes requested` |
 
-Phases without editing tools (the verifier) make these changes with a shell command that appends to or rewrites the one line, never with a broader edit.
+Phases without editing tools (the verifier) make these changes with a shell command that writes the one file or rewrites the one line, never with a broader edit.
+
+The review is a separate file so the verifier never has to open the implementer's description. The verifier takes the branch and base commit from the pull file's header (the lines between the `---` markers) and reads nothing below it until its own checks are done.
 
 ## Issue file
 

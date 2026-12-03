@@ -25,10 +25,13 @@ A hypothesis is a claim that can be proven wrong, e.g. "`formatPrice` in `web/` 
 
 Three "no" answers make it a candidate to merge into its neighbour or remove. This is how shallow modules and pass-through layers get found.
 
+**Factor of safety.** Promote a hypothesis only when the evidence clears the bar with margin: two independent signals agree (for example a duplicate match and co-change in git history), or one signal is conclusive on its own (an exact copy, zero references). When the evidence can be read two ways, hold it in the ledger. A missed finding costs one more day; a wrong one costs trust in every later run.
+
 ## Rank by value (value engineering)
 
 For each remaining hypothesis ask what function the code serves and what it costs to keep, then estimate:
 
+- **Predictability**: between two findings of similar payoff, rank first the one whose fix is hardest to get wrong (see fail-obvious in the glossary).
 - **Payoff**: production lines likely removed, cognitive load reduced, places a future change would have to touch.
 - **Risk**: test coverage nearby, and how tightly coupled the code is. Tightly coupled code with many interactions fails in surprising ways (Perrow), so prefer small steps there or leave it for a human.
 - **Essential or accidental complexity** (Brooks): only accidental complexity is a target.
@@ -37,4 +40,4 @@ Skip anything already closed as rejected in the findings ledger unless the evide
 
 ## Output
 
-At most `max_deep_dives` hypotheses (from config), ranked. Each becomes an issue labelled `diet:hypothesis` with the signal evidence attached. Pairs held by the rule of three go in one ledger issue, not one each.
+At most `max_deep_dives` hypotheses (from config), ranked. Each becomes an issue labelled `diet:hypothesis` with the signal evidence attached. Everything else worth keeping goes in one ledger issue, not one each: hypotheses beyond the cap (in rank order, so the next run can start from them) and pairs held by the rule of three.
