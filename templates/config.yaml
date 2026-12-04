@@ -17,6 +17,10 @@ quiet_day_backlog: 0
 # Stop taking new work while this many serpette/ branches are waiting for a person to merge.
 max_open_pulls: 5
 
+# Folders and files the scan leaves out, on top of anything git ignores. The defaults are agent tooling
+# that lives in the repo; add generated or vendored code here.
+ignore_paths: [.claude/, .agents/, .cursor/, .codex/, .serpette/, skills-lock.json]
+
 # Which lens(es) to load: frontend, backend, data. Leave empty to auto-detect.
 lenses: []
 

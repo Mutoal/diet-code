@@ -18,6 +18,9 @@ DEFAULTS = {
     "fast_lane_keep": [],
     "platform": "github",
     "lenses": [],
+    # Agent tooling that lives inside the repository (installed skills, this tool's own state) is not
+    # the team's code. Scanning it filled more than half of a scan with signals about serpette itself.
+    "ignore_paths": [".claude/", ".agents/", ".cursor/", ".codex/", ".serpette/", "skills-lock.json"],
     # scan stays on sonnet: haiku named every planted problem in 16 of 16 reading passes, but 3 mislabelled a drift
     # as agreeing and 4 cited lines that do not exist (sonnet: 0 of 6 for both). See evals/RESULTS.md.
     "models": {"scan": "sonnet", "triage": "sonnet", "investigate": "sonnet", "plan": "opus",
@@ -52,3 +55,12 @@ def load_config():
             if not isinstance(config.get(key), dict):
                 config[key] = {}
     return config
+
+
+def ignored(path, config=None):
+    """True for a path the scan leaves out: `ignore_paths` entries match a leading folder or a whole file name."""
+    path = str(path)
+    for entry in (config or load_config())["ignore_paths"]:
+        if path.startswith(entry) if entry.endswith("/") else path == entry or path.endswith("/" + entry):
+            return True
+    return False

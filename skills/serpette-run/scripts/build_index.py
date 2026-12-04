@@ -26,6 +26,8 @@ import zlib
 from collections import defaultdict
 from pathlib import Path
 
+from serpette_config import ignored, load_config
+
 INDEX = Path(".serpette/index/symbols.json")
 CHANGED = Path(".serpette/changed_files.txt")
 VERSION = 1
@@ -118,11 +120,12 @@ def update_index():
         if loaded.get("version") == VERSION:
             old = loaded["files"]
     files, parsed = {}, 0
+    config = load_config()
     listing = subprocess.run(["git", "ls-files", "-s"], check=True, capture_output=True, text=True).stdout
     for row in listing.splitlines():
         meta, path = row.split("\t", 1)
         lang = LANGS.get(Path(path).suffix.lower())
-        if not lang:
+        if not lang or ignored(path, config):
             continue
         blob = meta.split()[1]
         if path in old and old[path]["blob"] == blob:

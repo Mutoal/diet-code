@@ -39,26 +39,51 @@ Scripts make the cheap decisions; the model is used for judgement.
 
 ## Install
 
-### Claude Code
+There are three ways in. All give the same nine skills and scripts; they differ in what comes with them.
+
+| Route | You get | Tested |
+| --- | --- | --- |
+| Claude Code plugin | Skills, scripts, and eight sub-agents each limited to the tools its phase needs | Full runs |
+| Skills CLI (skills.sh) | Skills and scripts, for any agent the CLI supports | One full run, on Claude Code |
+| npm | The plugin as a package, to pin a version in a project or in CI | Install and load |
+
+### Claude Code plugin (recommended)
 
 ```
 claude plugin marketplace add Mutoal/serpette
 claude plugin install serpette@serpette
 ```
 
-### Codex
+Then, in the repository you want pruned, ask Claude Code to run serpette (the `serpette-run` skill).
+
+### Skills CLI
 
 ```
-codex plugin marketplace add Mutoal/serpette
+npx skills add Mutoal/serpette
 ```
 
-Then install Serpette from the plugins directory.
+This copies the skills into your project (for Claude Code, `.claude/skills/`); add `-a <agent>` to pick the agent and `-g` to install for all your projects. The scripts and references travel inside the `serpette-run` skill, so nothing else is needed. Then ask your agent to run serpette.
 
-### Cursor and other agents
+What differs from the plugin:
 
-The repository follows the open Agent Plugins layout (`plugin.json` and `skills/<name>/SKILL.md`). Add it as a plugin from its Git URL, install the skills with `npx skills add Mutoal/serpette`, or point your agent at [AGENTS.md](AGENTS.md).
+- The sub-agent definitions are not installed. Each phase still runs in its own fresh sub-agent, so the verifier never sees the implementer's reasoning, but the agents are not limited to their phase's tools.
+- In the one full run through this route the result matched the plugin's (same findings, 59 net production lines removed against 54, no trap touched) and cost about half as much again ($7.42 against $4.85).
+- You can commit the installed folder. The scan leaves out agent tooling inside the repo (`.claude/`, `.agents/`, `.cursor/`, `.codex/`); see `ignore_paths` in the config.
 
-Only the Claude Code route has been tested so far. The sub-agent definitions in `agents/` are Claude Code's; other hosts run the same skills and need a fresh session per phase, as AGENTS.md explains.
+### npm
+
+Available once version 0.1.0 is published.
+
+```
+npm install --save-dev serpette
+claude --plugin-dir node_modules/serpette
+```
+
+The package is the plugin itself. Use this route when you want the version pinned in `package.json`, for example for a scheduled run in CI.
+
+### Codex and Cursor
+
+The repository follows the open Agent Plugins layout (`plugin.json` and `skills/<name>/SKILL.md`) and carries a Codex marketplace file, so `codex plugin marketplace add Mutoal/serpette` and adding the Git URL as a Cursor plugin should work. Neither has been run. [AGENTS.md](AGENTS.md) is the entry point for agents that read no plugin format.
 
 ## Configure
 
