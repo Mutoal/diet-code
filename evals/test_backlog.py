@@ -266,6 +266,44 @@ class GitHubTracker(Rules, Base):
         calls = [json.loads(line) for line in self.log.read_text().splitlines()]
         return [c for c in calls if c[1] in ("close", "edit", "create")]
 
+    def ask(self, comment=None, tick=None):
+        """A question about finding 3, published as the questions issue; the local copy stays unanswered."""
+        self.label(3, "serpette:needs-human")
+        asked = self.run_script("questions.py", "add", "--kind", "intended", "--about", "app/a.py#a", "--finding", "3",
+                                "--why", "The plan waits on this.", "--question", "Is a() meant to return 1?")
+        body = (self.repo / ".serpette/questions.md").read_text()
+        if tick:
+            body = body.replace(f"- [ ] {tick}:", f"- [x] {tick}:")
+        self.edit(lambda d: d["issues"].append({
+            "number": 9, "title": "serpette: questions for a person", "state": "OPEN", "body": body,
+            "labels": [{"name": "serpette:questions"}],
+            "comments": [{"body": f"{asked['id']}: {comment}"}] if comment else []}))
+        return asked["id"]
+
+    def test_an_answer_ticked_on_the_questions_issue_is_seen_without_being_fetched_by_hand(self):
+        """On a real repository a person ticked five boxes and the next run, a skip, reported none answered:
+        nothing had told it to fetch the issue before asking for the status."""
+        qid = self.ask(tick="B")
+        status = self.run_script("questions.py", "status")
+        self.assertEqual(status["findings"], [{"finding": "3", "action": "replan", "questions": [qid]}])
+        self.assertEqual(status["open"], [])
+        self.assertIn("- [x] B:", (self.repo / ".serpette/questions.md").read_text())
+        self.assertEqual(self.writes(), [], "reading answers writes nothing to the tracker")
+
+    def test_an_answer_given_in_a_comment_is_seen_too(self):
+        self.ask(comment="A")
+        self.assertEqual(self.run_script("questions.py", "status")["findings"][0]["action"], "close")
+
+    def test_an_unanswered_question_waits(self):
+        self.ask()
+        status = self.run_script("questions.py", "status")
+        self.assertEqual((status["findings"][0]["action"], len(status["open"])), ("wait", 1))
+
+    def test_status_without_the_tracker_is_a_refusal_not_an_empty_list(self):
+        self.ask(tick="B")
+        self.env["STUB_GH_FAIL"] = "1"
+        self.assertIn("questions.py:", self.run_script("questions.py", "status", code=1))
+
     def test_squash_merge_with_the_branch_deleted_is_recognised(self):
         self.build(ISSUES, [(2, "serpette/002-two", "app/c.py", "squashed")])
         out = self.run_script("backlog.py")

@@ -336,3 +336,10 @@ One full run through headless Claude Code with the plugin loaded from the `githu
 - Two issues kept `serpette:hypothesis` beside `serpette:confirmed`. Not fixed.
 - The planner put two anchors on the wrong question. Not fixed.
 - The cost log recorded $0: it has no prices. Not fixed.
+
+### The day after, same repository
+
+The person answered all five questions by ticking boxes on the questions issue, and the red tests were fixed by hand in a merged pull request (56 changed lines).
+
+- Second run: $0.47, 25 seconds, `skip`. The state was restored from the branch and saved again with the 56 lines carried over, and nothing under `.serpette/` was committed. But it reported "none has been answered": on a skip the orchestrator ran `questions.py status` on the local file and never fetched the issue, which was a separate step in the platform file. Fixed: on GitHub `status` and `pull` read the questions issue, its comments and the findings waiting for a person themselves. Against the same repository `status` then gave `replan` for both findings.
+

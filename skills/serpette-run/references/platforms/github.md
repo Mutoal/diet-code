@@ -28,8 +28,8 @@ A run in the cloud starts from a fresh checkout, so `.serpette/state.json` is ke
 
 The list (`../questions.md`) is the body of the one open issue labelled `serpette:questions`. People answer by ticking a box in the issue or by commenting `Q-<id>: <answer>`.
 
-- Start of run, and again just before writing back so a tick made during the run is not lost: `gh issue view N --json body -q .body > .serpette/q-body.md`, `gh issue view N --json comments -q '.comments[].body' > .serpette/q-comments.txt`, then `python scripts/questions.py pull --body .serpette/q-body.md --comments .serpette/q-comments.txt`.
-- `status` needs the waiting findings: `--needs-human "$(gh issue list --label serpette:needs-human --state open --json number -q '[.[].number|tostring]|join(",")')"`.
+- `python scripts/questions.py status` reads that issue, its comments and the open findings labelled `serpette:needs-human` through `gh` itself, every time it is run. Nothing has to be fetched first; a run once skipped with five answers waiting because that step was a separate one.
+- Just before writing back, run `python scripts/questions.py pull`, so a tick made during the run is not lost.
 - End of run: `gh issue edit N --body-file .serpette/questions.md`, or `gh issue create --title "serpette: questions for a person" --label serpette:questions --body-file .serpette/questions.md` when there is no such issue and the file has a question.
 
 ## Labels (state machine)

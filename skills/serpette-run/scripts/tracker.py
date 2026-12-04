@@ -251,6 +251,14 @@ class GitHub:
                    if p["status"] == "merged" and p["commit"] and inside(p["commit"], "HEAD")
                    and not inside(p["commit"], since))
 
+    def questions(self):
+        """Body and comments of the open questions issue, or None when there is none."""
+        mine = [i for i in self.issues() if i["state"] == "open" and "serpette:questions" in i["labels"]]
+        if not mine:
+            return None
+        row = json.loads(gh("issue", "view", mine[0]["id"], "--json", "body,comments"))
+        return row.get("body") or "", [c.get("body") or "" for c in row.get("comments") or []]
+
     def issue_text(self, number):
         try:
             return said(json.loads(gh("issue", "view", str(number), "--json", "body,comments")))
