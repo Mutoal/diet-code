@@ -1,0 +1,17 @@
+version: 2
+exposures:
+  - name: shelfview_dashboard
+    type: dashboard
+    owner:
+      name: Sales Analytics
+      email: analytics@harboursnack.example
+    depends_on:
+      - ref('fct_weekly_sales')
+      - ref('dim_products')
+  - name: quarterly_retailer_review
+    type: analysis
+    owner:
+      name: Sales Analytics
+      email: analytics@harboursnack.example
+    depends_on:
+      - ref('fct_retailer_scorecard')
