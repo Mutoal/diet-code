@@ -40,8 +40,12 @@ For each remaining hypothesis ask what function the code serves and what it cost
 
 **New code is not dead code.** Something unreferenced that was added within `dead_code_min_age_days` (from the run plan; 14 by default) is more likely unfinished than abandoned. Hold it in the ledger with its author and date instead of proposing deletion. A new duplicate of existing code is still worth raising straight away.
 
-Skip anything already closed as rejected in the findings ledger unless the evidence has changed.
+Skip anything the findings ledger already holds unless the evidence has changed: an issue, open or closed, whatever its label (rejected, waiting for a person, waiting for a merge), or an entry in the ledger issue. Today's scan will report it again, because nothing is merged until a person merges it. If the evidence has changed, comment on the existing issue; do not open a second one.
 
 ## Output
 
-At most `max_deep_dives` hypotheses (from config), ranked. Each becomes an issue labelled `diet:hypothesis` with the signal evidence attached. Everything else worth keeping goes in one ledger issue, not one each: hypotheses beyond the cap (in rank order, so the next run can start from them) and pairs held by the rule of three.
+At most `max_deep_dives` hypotheses (from config), ranked. Each becomes an issue labelled `diet:hypothesis` with the signal evidence attached. Everything else worth keeping goes in the ledger issue. There is one, labelled `diet:ledger`, for the life of the repository: if it exists, edit it, and never open another. Later runs read it with a script, so keep these sections:
+
+- `## Queue`: hypotheses beyond the cap that are ready to investigate, as a numbered list in rank order, one paragraph each, starting with a bold title and naming the files. A script promotes from the top on later days, so do not open issues for queue entries yourself: add new entries where they rank, add new evidence to an entry in place, and leave lines that start "Promoted to issue" alone.
+- `## Held`: pairs held by the rule of three, new code, and evidence that reads two ways, each with what would release it.
+- `## Rejected`: false positives and deliberate designs, with the reason, so they are not raised again.

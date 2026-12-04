@@ -30,6 +30,7 @@ Each phase runs as a separate sub-agent (defined in `agents/`) with only the too
 - **Full run**: first run, on demand, and periodically (monthly by default) to catch slow drift.
 - **Incremental run**: only code changed since the last run, checked against a cached index of the whole codebase so new duplicates of old code are still caught.
 - **Change budget**: small changes carry over to the next day until they cross a threshold. Below it, the run stops before any model call.
+- **Backlog**: each run investigates a few findings and queues the rest in a ledger. Later runs take from the queue before finding anything new to do. Whether a quiet day also works the queue is a setting (`quiet_day_backlog`, off by default).
 
 Scripts make the cheap decisions; the model is used for judgement.
 

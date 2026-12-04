@@ -13,7 +13,7 @@ Docs are the memory that survives between agent sessions. If they are wrong, the
 - Keep one ubiquitous language: the same domain term in code, docs and issues.
 - Update `.diet-code/patterns.md` when a run settles on "the one way we do X here".
 - Turn each `## Proposed decision record` left in this run's issues into a short file in `docs/decisions/`, numbered after the last existing one.
-- Commit your changes on a branch of your own cut from the base branch, never on a finding's branch, and leave it for a person to merge.
+- Commit your changes on a branch of your own named `diet/docs-<run date>`, cut from the base branch, never on a finding's branch, and leave it for a person to merge. The date keeps it clear of an earlier run's docs branch that nobody has merged yet.
 
 ## Do not
 

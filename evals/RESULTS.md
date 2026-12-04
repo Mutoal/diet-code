@@ -57,3 +57,22 @@ What still varies: how finely a question is answered (one to six answers each) a
 All five runs also reported things that were not planted and are true of the fixture: sell-through is a ratio of sums in the API and the warehouse but an average of weekly rates in both dashboard cards; Python rounds half to even where TypeScript rounds half up; the TypeScript order form accepts negative cases that Python rejects. These should join the answer key.
 
 Limits: this measured the scan alone. The full pipeline has not been rerun with it, and five runs is a small sample.
+
+## 2026-12-03, later still: the second day
+
+One full run (day one), then the next day simulated twice from copies of that repo: a 13-line commit on `main` with the `diet/` branches left unmerged (a), and the same commit after a person merged all four branches (b). One run each, so this shows what happens, not the spread.
+
+| | Day one, full | Day two (a), before | Day two (b), before | Day two (a), after, `quiet_day_backlog: 1` | Day two (b), after, defaults | Day three (a), after |
+| --- | --- | --- | --- | --- | --- | --- |
+| Run type | full | skip | incremental | backlog | skip | backlog |
+| Why | first run | 13 lines | 216 lines, 203 of them diet-code's own merged branches | 13 lines, 9 findings ready | 28 lines after leaving out 188 of its own | 1 finding part-way |
+| Read the earlier issues | n/a | no | yes | yes, from `backlog.py` | counted only | yes |
+| Taken from the ledger | n/a | 0 | 3 (items 1, 3 and 5, chosen by triage) | 1 (the top item no open branch touches) | 0 | 0 (finished the part-way one) |
+| Re-opened something known | n/a | no | no | no | no | no |
+| Merged findings closed | n/a | n/a | no: left open, pulls still `open` | n/a | yes, 3 pulls and 10 issues | n/a |
+| Executed and verified | 3 | 0 | 1 (a docs line) | 0 | 0 | 1 (tests only) |
+| Net production lines removed | 46 | 0 | 0 | 0 | 0 | 0 |
+| Cost | $3.27 | $0.08 | $1.85 (capped at $2) | $0.66 | $0.08 | $0.69 |
+| Minutes | 23 | under 1 | 9 | 3 | under 1 | 6 |
+
+What the second day showed before the changes: on a quiet day nothing in the ledger is ever worked; merging diet-code's own branches set off a paid run; merged findings stayed open; a finding left part-way was not picked up; the second docs branch had to invent a name. After: see `scripts/backlog.py`. Every ledger item taken on these days needed a person's decision, so no lines came out; the three safe removals had all gone on day one.
