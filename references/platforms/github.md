@@ -18,6 +18,8 @@ Skills speak in abstract operations. This file maps them to the `gh` CLI. An MCP
 
 `diet:blocked` means verification failed. No new execute work starts while a blocked issue is open.
 
+`diet:fast-lane` marks an issue opened from `scripts/fast_lane.py`. It starts at `diet:specified` and follows the same path from there.
+
 `diet:needs-human` goes alongside `diet:confirmed` when the fix would change what the system does or reports. It gets a plan and then waits for a person.
 
 ## Permissions per phase

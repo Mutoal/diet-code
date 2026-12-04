@@ -23,6 +23,10 @@ Each acceptance criterion names the evidence it comes from (the signal and the c
 
 Create the parent issue and one sub-issue per Mikado step (see `../../references/platforms/` for the commands). Label the parent `diet:specified`.
 
+## Fast-lane groups
+
+When you are given a fast-lane issue body file instead of a planned issue, `scripts/fast_lane.py` has already written the spec, and its acceptance criteria are a check the same script runs. Open one issue with the file's first line as the title and the rest as the body, unchanged, labelled `diet:fast-lane` and `diet:specified`. Write no sub-issues and no tests, and add or remove no item: the list was decided by rules, and a list that a model can adjust is no longer the same from run to run. Report the issue number.
+
 ## Locking
 
 Write the characterisation tests now, as a separate sub-agent from the one that will implement. They describe the code as it is today, so do not change production code to make them pass. Commit them and record their hash in the issue. The verifier will check the hash is unchanged.

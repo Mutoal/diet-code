@@ -57,3 +57,20 @@ What still varies: how finely a question is answered (one to six answers each) a
 All five runs also reported things that were not planted and are true of the fixture: sell-through is a ratio of sums in the API and the warehouse but an average of weekly rates in both dashboard cards; Python rounds half to even where TypeScript rounds half up; the TypeScript order form accepts negative cases that Python rejects. These should join the answer key.
 
 Limits: this measured the scan alone. The full pipeline has not been rerun with it, and five runs is a small sample.
+
+## 2026-12-03, later still: the fast lane
+
+`scripts/fast_lane.py` picks the removals that need no investigation, so they stop competing for the three slots. Checked without a model by `evals/test_fast_lane.py` (14 checks, all pass), then one full run:
+
+| | Four runs before | One run with the fast lane |
+| --- | --- | --- |
+| Unused dependencies, unused export, unrendered component, dead EDI module | acted on in 1 run of 4 (the EDI module, once) | all six removed, in four pull requests, each verified |
+| Net production lines removed | 0 to 39 | 59: 43 by the fast lane, 16 by an investigated finding |
+| Investigations | 3 | 3 (week number, pack sizes, UPC check), all left for a person as before |
+| Held by the lane | | `order_totals.py` (one day old), uvicorn, the dead dbt model, a method, two exports used in their own file |
+| Traps intact, tests | 3 of 3, pass | 3 of 3, pass on all six branches |
+| Cost, minutes | $1.05 to $2.50, 4 to 15 | $2.90, 13 |
+
+The lane's list was the same as the answer key, and each verifier found the lock printed by `--check` equal to the one in its issue. pandas counts as zero lines because `net_lines.py` treats `.txt` files as non-production.
+
+Limits: one run, so nothing here is a measure of spread. Twelve of the 22 sub-agent calls were fast-lane calls, four of them verifiers on the most expensive tier. The orchestrator started one group's specify while the previous group's verify was still running, against the skill.

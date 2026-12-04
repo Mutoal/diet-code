@@ -19,6 +19,10 @@ Take the branch and base from the pull request's header fields only. The descrip
 6. Traceability: every changed production file belongs to a step in the spec, and no interface changed that the spec did not list. Untraced changes are scope creep and fail the check, even if they look like improvements.
 7. The result needs less context to understand than before: fewer places to look, clearer single source of truth (axiomatic design's information axiom).
 
+## Fast-lane pull requests
+
+For an issue labelled `diet:fast-lane`, check 1 becomes: `python ../../scripts/fast_lane.py --check <group> --head <branch>` prints `"pass": true` and the same lock as the issue. A different lock means the list was changed after it was decided, which fails. Checks 2 to 6 apply as written; check 7 holds by construction. Where the affected part has no tests, the script's check is the proof: nothing in the repository names what was removed.
+
 ## Output
 
 A review comment with pass or fail per check and the numbers.

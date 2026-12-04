@@ -18,6 +18,16 @@ platform: github
 # Unreferenced code newer than this is treated as unfinished, not dead.
 dead_code_min_age_days: 14
 
+# The fast lane: removals a script can prove safe skip investigation and do not use the slots above.
+# See references/fast-lane.md. Set to off to send everything through triage.
+fast_lane: on
+
+# Most lines the fast lane may remove in one run. The rest wait for the next run.
+fast_lane_max_lines: 300
+
+# Paths or package names the fast lane must never propose, e.g. [pandas, src/legacy/report.py].
+fast_lane_keep: []
+
 # Model per phase. scripts/run_plan.py resolves these; agent files do not set a model.
 # The scan stays on the middle tier: on the test repo the cheapest tier missed up to a third of the planted problems.
 models:

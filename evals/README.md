@@ -42,6 +42,16 @@ Findings outside the answer key are not penalised: the key lists what was plante
 
 With no agent, `scripts/scan.py --full` names 12 of the 16 problems in a few seconds: the dead code, the dead dbt model, the unused dependencies, the stale docs, the pack-size co-change and the repeated blocks. Run twice, it writes the same file byte for byte. It also flags the three retailer adapters as same-name matches, which is the first trap. The four it cannot see are ones where the copies share a meaning and not a text (week numbers, UPC validation, API types, the fetch pattern), and it sees net revenue only as a repeated SQL block, not as formulas that disagree. Those are what the reading pass is for.
 
+## The fast lane
+
+`scripts/fast_lane.py` must take six removals on this repo and hold everything else: `legacy_export.py`, `PromoBanner.tsx`, `formatCaseWeightKg`, and the dependencies moment, axios and pandas. It must hold the one-day-old `order_totals.py`, uvicorn, the dead dbt model and the three traps even when a tool flags them. The lists are `FAST_LANE_TAKE` and `FAST_LANE_HOLD` in `cpg_analytics.py`.
+
+```
+python evals/test_fast_lane.py /tmp/shelfview-lane    # builds the repo, runs the scan and the lane, no model
+```
+
+It also checks the switch, the cap, the keep list, that a second run writes the same file, and that `--check` passes a correct branch and fails one that adds a line or deletes a trap. The date is pinned to 2026-12-03; with the real clock, `order_totals.py` stops being new on 2026-12-16.
+
 ## Measure the spread, not one run
 
 The same skills on the same repo do not give the same run twice. Build several copies, run each, and compare the records:
