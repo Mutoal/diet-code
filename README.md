@@ -75,8 +75,8 @@ What differs from the plugin:
 Available once version 0.1.0 is published.
 
 ```
-npm install --save-dev serpette
-claude --plugin-dir node_modules/serpette
+npm install --save-dev @mutoal/serpette
+claude --plugin-dir node_modules/@mutoal/serpette
 ```
 
 The package is the plugin itself. Use this route when you want the version pinned in `package.json`, for example for a scheduled run in CI.
