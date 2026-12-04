@@ -104,6 +104,19 @@ class Rules:
         self.assertEqual(again["merged_now"], [])
         self.assertEqual(self.writes(), writes, "a second run with nothing changed must write nothing")
 
+    def test_part_of_a_finding_with_a_stage_of_its_own_outlives_the_merge(self):
+        """Steps are a list inside the finding's issue now. A child issue that has a stage label is a
+        finding split off from another (the part that keeps behaviour): merging the other's branch says
+        nothing about it."""
+        self.build(ISSUES + [(6, "Part of two that keeps behaviour", ["serpette:confirmed"], 2, "Body\n")],
+                   [(2, "serpette/002-again", "app/c.py", "merged")])
+        out = self.run_script("backlog.py")
+        self.assertEqual({n: self.issue(n)["state"] for n in (2, 5, 6)}, {2: "closed", 5: "closed", 6: "open"})
+        self.assertIn((6, "specify"), [(int(r["issue"]), r["start_at"]) for r in out["in_flight"]])
+        again = self.run_script("backlog.py")
+        self.assertEqual(again["merged_now"], [], "the open part must not make the merge look new every run")
+        self.assertIn(6, self.numbers(again["in_flight"]))
+
     def test_tracker_is_sorted_the_same_way(self):
         out = self.run_script("backlog.py")
         self.assertEqual(self.numbers(out["waiting_for_merge"]), [4])

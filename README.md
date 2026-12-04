@@ -20,7 +20,7 @@ serpette-run (orchestrator)
   -> serpette-triage       signals become named hypotheses, ranked by value
   -> serpette-investigate  confirm or reject each hypothesis (Chesterton's fence)
   -> serpette-plan         Mikado graph of safe steps, characterisation tests first
-  -> serpette-specify      spec + acceptance criteria -> issue + sub-issues (locked)
+  -> serpette-specify      spec + acceptance criteria -> one issue with numbered steps (locked)
   -> serpette-execute      small reversible steps, net production lines removed
   -> serpette-verify       independent check against the original goal
   -> serpette-docs-sync    docs and names match the code
@@ -87,7 +87,7 @@ The repository follows the open Agent Plugins layout (`plugin.json` and `skills/
 
 ## Configure
 
-Copy `templates/config.yaml` to `.serpette/config.yaml` in your repo and adjust thresholds, full-run frequency and the model used for each phase. To run on a schedule, start your agent on one and ask it to run serpette: a Claude Code scheduled task, or on GitHub Actions `templates/serpette.yml` copied to `.github/workflows/`, which decides whether there is anything to do before any model starts. On GitHub, serpette keeps where the last run stopped on a branch named `serpette-state` in your repository, with a `README.md` you can read, so a run that starts from a fresh checkout carries on from the one before.
+Copy `templates/config.yaml` to `.serpette/config.yaml` in your repo and adjust thresholds, full-run frequency and the model used for each phase. To run on a schedule, start your agent on one and ask it to run serpette: a Claude Code scheduled task, or on GitHub Actions `templates/serpette.yml` copied to `.github/workflows/`, which decides whether there is anything to do before any model starts. On GitHub, serpette keeps where the last run stopped on a branch named `serpette-state` in your repository, with a `README.md` you can read, so a run that starts from a fresh checkout carries on from the one before. A finding is one issue, and serpette closes it once you merge its pull request: at the next run, or at once if you also copy `templates/serpette-close.yml` (on the default branch GitHub closes it itself).
 
 ## Example: a CPG analytics stack
 
