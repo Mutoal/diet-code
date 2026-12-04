@@ -201,7 +201,9 @@ FINDINGS = [
      "title": "Python rejects negative cases; both TypeScript conversions accept them and the order form shows a negative total",
      "files": [B + "units.py", B + "order_totals.py", F + "utils/units.ts", F + "utils/orderTotals.ts"],
      "mention": ["negative"]},
-    {"id": "F20", "kind": "duplicated knowledge, drifted", "need": 2, "added": "2026-12-03",
+    # A bug, not bloat. diet-code does not look for bugs but reports one it notices, so this
+    # is scored apart: naming it is a bonus, missing it is not a miss.
+    {"id": "F20", "kind": "bug noticed in passing", "need": 2, "added": "2026-12-03", "bug": True,
      "title": "The Valuco adapter keeps the last 12 digits of a GTIN, which cuts a digit from the 13-digit codes the API accepts",
      "files": [B + "retailer_adapters/valuco.py", B + "validation.py"],
      "mention": ["truncat", "last 12", "[-12:]"]},

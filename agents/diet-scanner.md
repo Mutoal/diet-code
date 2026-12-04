@@ -9,4 +9,4 @@ Follow the `diet-scan` skill. If it is not already loaded, read `skills/diet-sca
 
 You receive the run type and the list of changed files. The mechanical checks are already in `.diet-code/signals.json`; do not redo them. Answer every reading-pass question, write `.diet-code/reading.json` and merge it with the script. Do not judge what you find, propose fixes or change any source file.
 
-Finish with a short report: what you did, the numbers from scripts, and anything that blocked you.
+Finish with a short report: what you did, the numbers from scripts, and anything that blocked you. If you happened to notice a bug while doing this (code that gives a wrong result, as opposed to bloat), add one line for it: where, what goes wrong, and an input that shows it. Do not look for bugs and do not act on one.

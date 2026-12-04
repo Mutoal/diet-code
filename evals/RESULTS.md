@@ -212,3 +212,17 @@ Limits: the three triage runs passed nothing over, so the listed reasons have no
 The lane's list was the same as the answer key, and each verifier found the lock printed by `--check` equal to the one in its issue. pandas counts as zero lines because `net_lines.py` treats `.txt` files as non-production.
 
 Limits: one run, so nothing here is a measure of spread. Twelve of the 22 sub-agent calls were fast-lane calls, four of them verifiers on the most expensive tier. The orchestrator started one group's specify while the previous group's verify was still running, against the skill.
+
+## 2026-12-03, evening: six proposals combined, three owner decisions
+
+Branches for signal accounting, scripted ranking, the fast lane, questions for a person, the answer key and the scan-model comparison are merged into one. Their sections above were written separately and each is scored against the key as it stood on its own branch.
+
+Decisions applied on top:
+
+- **Ranking has no special rule for decision records.** The week-number finding therefore ranks below the three that cross more parts of the system.
+- **Triage always investigates.** "A decision record says it is intended" is no longer a reason to pass a candidate over; investigation rejects it and the ledger remembers.
+- **Bugs noticed in passing are reported, not hunted.** Each agent's report ends with any it noticed, the orchestrator lists them in `.diet-code/bugs-noticed.md` and at the end of the summary, and nothing more is done with them. The truncated GTIN (F20) is scored apart as a bug: naming it is a bonus and missing it is not a miss. The key is now 19 bloat findings, 1 bug and 4 traps.
+
+Fixes from the agents' reports: `--merge-reading` now refuses places that point at missing files or lines and lists mechanical leads no answer covers (the separate check script is folded in); the scan skill says a field one copy lacks counts as disagreement; `run_plan.py` prints the absolute scripts folder for the orchestrator to pass on; `net_lines.py --help` no longer crashes.
+
+Not yet measured: a full run of the combined version. The day-two branch is still to come.

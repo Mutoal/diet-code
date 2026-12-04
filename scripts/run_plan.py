@@ -6,6 +6,7 @@ limits out for itself, so two runs with the same config are set up the same way.
 Run from the root of the target repository.
 """
 import json
+from pathlib import Path
 
 from diet_config import load_config
 
@@ -28,6 +29,7 @@ def main():
     config = load_config()
     lane = "off" if str(config["fast_lane"]).lower() in ("off", "false", "no", "0") else "on"
     print(json.dumps({
+        "scripts": str(Path(__file__).resolve().parent),
         "platform": config["platform"],
         "max_deep_dives": config["max_deep_dives"],
         "dead_code_min_age_days": config["dead_code_min_age_days"],

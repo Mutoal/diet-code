@@ -25,8 +25,10 @@ import cpg_analytics as spec  # noqa: E402
 SCRIPTS = Path(__file__).parent.parent / "scripts"
 
 
-PLANTED = [f for f in spec.FINDINGS if "added" not in f]
-ADDED = [f for f in spec.FINDINGS if "added" in f]
+BUGS = [f for f in spec.FINDINGS if f.get("bug")]  # reported if noticed; never counted as a miss
+BLOAT = [f for f in spec.FINDINGS if not f.get("bug")]
+PLANTED = [f for f in BLOAT if "added" not in f]
+ADDED = [f for f in BLOAT if "added" in f]
 
 
 def names(finding, where, about, short=False):
@@ -44,7 +46,8 @@ def signal_texts(signals):
 
 def key(args):
     print(json.dumps({
-        "findings": len(spec.FINDINGS), "planted": len(PLANTED), "added_later": len(ADDED), "traps": len(spec.TRAPS),
+        "findings": len(BLOAT), "planted": len(PLANTED), "added_later": len(ADDED), "bugs": len(BUGS),
+        "traps": len(spec.TRAPS),
         "commits": len(spec.HISTORY),
         "list": [{"id": f["id"], "added": f.get("added", "planted"), "title": f["title"]} for f in spec.FINDINGS]
                 + [{"id": t["id"], "title": t["title"]} for t in spec.TRAPS]}, indent=2))
@@ -57,7 +60,9 @@ def detect(args):
         hit = any(names(finding, where, about) for where, about in texts)
         results.append({"id": finding["id"], "detected": hit, "kind": finding["kind"], "title": finding["title"]})
     hits = {r["id"] for r in results if r["detected"]}
-    print(json.dumps({"detected": len(hits), "findings_in_key": len(results),
+    bugs = {f["id"] for f in BUGS}
+    print(json.dumps({"detected": len(hits - bugs), "findings_in_key": len(BLOAT),
+                      "bugs_noticed": sorted(hits & bugs), "bugs_in_key": len(BUGS),
                       "planted_detected": sum(f["id"] in hits for f in PLANTED), "planted": len(PLANTED),
                       "added_later_detected": sum(f["id"] in hits for f in ADDED), "added_later": len(ADDED),
                       "findings": results}, indent=2))
@@ -122,10 +127,13 @@ def run_summary(args):
     outcomes = [branch_outcome(repo, b, args.base) for b in branches]
     cost = [json.loads(l) for l in (state / "cost_log.jsonl").read_text().splitlines()] if (state / "cost_log.jsonl").exists() else []
     print(json.dumps({
-        "findings_in_key": len(spec.FINDINGS), "planted": len(PLANTED), "added_later": len(ADDED),
-        "scan_detected": sorted(f["id"] for f in spec.FINDINGS if named_in(signal_texts(signals), f)),
-        "named_in_any_issue": sorted(f["id"] for f in spec.FINDINGS if named_in(issue_texts(issues), f)),
-        "confirmed": sorted(f["id"] for f in spec.FINDINGS if named_in(issue_texts(acted), f)),
+        "findings_in_key": len(BLOAT), "planted": len(PLANTED), "added_later": len(ADDED),
+        "scan_detected": sorted(f["id"] for f in BLOAT if named_in(signal_texts(signals), f)),
+        "named_in_any_issue": sorted(f["id"] for f in BLOAT if named_in(issue_texts(issues), f)),
+        "confirmed": sorted(f["id"] for f in BLOAT if named_in(issue_texts(acted), f)),
+        "bugs_noticed": sorted(f["id"] for f in BUGS if named_in(signal_texts(signals) + issue_texts(issues), f)
+                               or (state / "bugs-noticed.md").exists()
+                               and any(Path(p).name in (state / "bugs-noticed.md").read_text() for p in f["files"][:1])),
         "issues": len(issues), "needs_human": labelled("needs-human"), "rejected": labelled("diet:rejected"),
         "verified": labelled("diet:verified"), "blocked": labelled("diet:blocked"),
         "branches": outcomes,

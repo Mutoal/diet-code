@@ -7,7 +7,7 @@ description: Orchestrates a diet-code maintenance pass that finds and removes co
 
 You coordinate one maintenance pass. You decide whether to run at all, which kind of run it is, and which phases to dispatch. You do not do the phases' work yourself.
 
-Script paths below are relative to this skill's folder. Run them from the target repo root.
+Script paths below are relative to this skill's folder. Run them from the target repo root. `run_plan.py` prints the absolute path of the scripts folder as `scripts`: give that path to every agent you dispatch, because a relative path from a skill does not resolve from the repository they work in.
 
 ## Why this exists
 

@@ -19,7 +19,7 @@ For each question:
 - Search every part of the system: each top-level folder and each language, not only where you first find something. `.diet-code/signals.json` has leads: files in different parts that change together, and hotspots.
 - Give one answer per concept. A question can have several: two metrics are two answers.
 - List every place the concept is defined or computed, as `path:line`. Put first the definition the others copy or should follow, pointing at the line where it starts: the signal's id is built from the question and that first place, so the same concept keeps its id from run to run however it is worded.
-- Decide whether the definitions agree. If they differ, find an input where they give different results, and run them if you can. That input is the evidence.
+- Decide whether the definitions agree. A field, case or check that one copy has and another lacks is a disagreement, even when everything they share matches. If they differ, find an input where they give different results, and run them if you can. That input is the evidence.
 - If the concept is defined once, or the question does not apply to this codebase, still answer, with one place or none. "Checked, defined once" is a result.
 
 On an incremental run, answer for the concepts the changed files define or use, and still list every place across the whole codebase.
@@ -41,4 +41,4 @@ Write `.diet-code/reading.json`, a list of answers:
 
 `agree` is true, false, or null when there are fewer than two places.
 
-Then run `python ../../scripts/scan.py --merge-reading .diet-code/reading.json`. It refuses if any question has no answer; add what is missing and run it again. It adds your findings to `.diet-code/signals.json` with stable ids. Report the line it prints.
+Then, from the root of the target repository, run `python ../../scripts/scan.py --merge-reading .diet-code/reading.json`. It refuses if any question has no answer or any place points at a file or line that does not exist; fix those and run it again. If it prints `leads_no_answer_covers`, read those files once more: they are duplicated or change together, and no answer of yours mentions both. Add an answer if they share a rule; leave them if they do not. It adds your findings to `.diet-code/signals.json` with stable ids. Report the line it prints.

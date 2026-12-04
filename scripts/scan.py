@@ -213,6 +213,8 @@ def finish(signals, changed):
 
 
 def scan(args):
+    if not Path(".git").exists():
+        sys.exit("run this from the root of the target repository")
     files = tracked()
     changed_file = STATE / "changed_files.txt"
     changed = None if args.full or not changed_file.exists() or not read(changed_file).strip() \
@@ -253,6 +255,15 @@ def merge_reading(args):
     problems += [f"answer {i} needs question, concept, places (a list) and agree" for i, a in enumerate(answers)
                  if not isinstance(a.get("places"), list) or "agree" not in a or not a.get("concept")
                  or a.get("question") not in {q["key"] for q in QUESTIONS}]
+    if not SIGNALS.exists():
+        sys.exit("no .diet-code/signals.json here: run this from the root of the target repository, after scan.py")
+    for a in answers:
+        for place in a.get("places") or []:
+            path, line = Path(re.sub(r":\d+.*$| .*$", "", str(place))), re.search(r":(\d+)", str(place))
+            if not path.is_file():
+                problems.append(f"'{a.get('concept')}': {place} is not a file in this repository")
+            elif line and int(line.group(1)) > len(read(path).splitlines()):
+                problems.append(f"'{a.get('concept')}': {place} is past the end of the file; count lines per file")
     if problems:
         sys.exit("reading pass incomplete:\n  " + "\n  ".join(problems))
     kinds = {q["key"]: q["kind"] for q in QUESTIONS}
@@ -273,8 +284,18 @@ def merge_reading(args):
     existing = [s for s in json.loads(read(SIGNALS) or "[]") if not s["source"].startswith("reading:")]
     signals = finish(existing + found, None)
     SIGNALS.write_text(json.dumps(signals, indent=1) + "\n")
+    # Mechanical leads (code repeated in two files, files in different parts that change together) that no
+    # answer lists two files of. Not proof of a miss, but a reason to read those files again.
+    covered = [{re.sub(r":\d+.*$| .*$", "", str(p)) for p in a["places"]} for a in answers]
+    leads = []
+    for s in existing:
+        files = {re.sub(r":\d+.*$| .*$", "", l) for l in s["locations"]}
+        is_lead = (s["kind"] == "duplication" and len(files) > 1) or \
+                  (s["kind"] == "temporal-coupling" and "different parts" in s["evidence"])
+        if is_lead and not any(len(files & places) > 1 for places in covered):
+            leads.append({"id": s["id"], "files": sorted(files)})
     print(json.dumps({"questions_answered": len(QUESTIONS), "answers": len(answers), "signals_added": len(found),
-                      "signals": len(signals)}))
+                      "signals": len(signals), "leads_no_answer_covers": leads}))
 
 
 def account(args):

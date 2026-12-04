@@ -32,7 +32,9 @@ Order. Compare candidates on these, in turn; the first difference decides:
   5. the file list, alphabetically, so no two candidates tie
 
 Triage takes candidates in this order and may not reorder them. It may pass over one
-only for a reason in SKIP_REASONS, and --check refuses anything else.
+only for a reason in SKIP_REASONS, and --check refuses anything else. A decision record
+saying something is intended is deliberately not one of them: whether the record covers
+the case is a judgement, so the candidate is investigated and the investigation rejects it.
 """
 import argparse
 import json
@@ -55,7 +57,6 @@ SKIP_REASONS = {
     "new-code": "unreferenced code newer than dead_code_min_age_days",
     "weak-evidence": "the evidence can be read two ways (factor of safety)",
     "ledger": "already open, or closed as rejected with the evidence unchanged",
-    "decided": "a decision record says it is intended; `note` names the record",
 }
 
 
