@@ -11,7 +11,7 @@ To run a maintenance pass on a repository, read and follow `skills/diet-run/SKIL
 | Skill | Path | Purpose |
 | --- | --- | --- |
 | diet-run | skills/diet-run/SKILL.md | Orchestrator: picks run type, dispatches phases, keeps state |
-| diet-scan | skills/diet-scan/SKILL.md | Collect cheap signals of bloat |
+| diet-scan | skills/diet-scan/SKILL.md | Reading pass: knowledge defined in more than one place (after `scripts/scan.py`) |
 | diet-triage | skills/diet-triage/SKILL.md | Turn signals into ranked, named hypotheses |
 | diet-investigate | skills/diet-investigate/SKILL.md | Confirm or reject a hypothesis |
 | diet-plan | skills/diet-plan/SKILL.md | Plan safe steps (Mikado graph) |

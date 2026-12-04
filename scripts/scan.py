@@ -1,0 +1,264 @@
+#!/usr/bin/env python3
+"""The scan: every mechanical check in one fixed order, with no model involved.
+
+  scan.py [--full] [--no-tools]   run the checks, write .diet-code/signals.json
+  scan.py --questions             print the reading-pass questions
+  scan.py --merge-reading FILE    check the answers cover every question, add them to signals.json
+
+Run from the root of the target repository. Without --full, results are limited to
+the files in .diet-code/changed_files.txt. Outside tools (knip, vulture, jscpd) are
+run through npx and pipx without installing; one that cannot run becomes a `tooling`
+signal, so the reader knows which evidence is missing.
+"""
+import argparse
+import hashlib
+import json
+import re
+import subprocess
+import sys
+import tempfile
+from collections import Counter, defaultdict
+from itertools import combinations
+from pathlib import Path
+
+HERE = Path(__file__).parent
+STATE = Path(".diet-code")
+SIGNALS = STATE / "signals.json"
+QUESTIONS = json.loads((HERE.parent / "references" / "reading-questions.json").read_text())
+SOURCE_SUFFIXES = {".py", ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".sql", ".go", ".rs", ".yml", ".yaml", ".json"}
+JS_SUFFIXES = {".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs"}
+TOOL_TIMEOUT = 300
+
+
+def run(command, cwd=".", timeout=TOOL_TIMEOUT):
+    try:
+        return subprocess.run(command, cwd=cwd, capture_output=True, text=True, timeout=timeout)
+    except (subprocess.TimeoutExpired, FileNotFoundError):
+        return None
+
+
+def signal(kind, locations, evidence, source, subject=""):
+    """`subject` tells apart two signals of one kind at one location (two packages in one manifest)."""
+    return {"kind": kind, "locations": [str(l) for l in locations], "evidence": evidence, "source": source,
+            "subject": subject}
+
+
+def tracked():
+    return [Path(p) for p in run(["git", "ls-files"]).stdout.splitlines() if not p.startswith(".diet-code/")]
+
+
+def read(path):
+    try:
+        return path.read_text(encoding="utf-8", errors="ignore")
+    except OSError:
+        return ""
+
+
+def own_scripts(full):
+    out = []
+    for command in ([str(HERE / "build_index.py"), "--query"] + (["--all"] if full else []),
+                    [str(HERE / "unused_deps.py")]):
+        result = run([sys.executable, *command])
+        if result is None or result.returncode != 0:
+            out.append(signal("tooling", [], f"{Path(command[0]).name} failed", "scan.py"))
+            continue
+        for item in json.loads(result.stdout):
+            if item.get("kind") == "duplication":
+                item["evidence"] = f"{item.pop('match')} match, similarity {item.pop('similarity')}, {item.pop('lines')} lines"
+            out.append(item)
+    return out
+
+
+def knip(files):
+    out = []
+    for manifest in [f for f in files if f.name == "package.json"]:
+        result = run(["npx", "--yes", "knip", "--reporter", "json", "--no-progress"], cwd=manifest.parent)
+        try:
+            issues = json.loads(result.stdout)["issues"]
+        except (AttributeError, ValueError, KeyError):
+            out.append(signal("tooling", [manifest], "knip could not run; unused files and exports not checked", "knip"))
+            continue
+        for issue in issues:
+            path = manifest.parent / issue["file"]
+            if issue.get("files"):
+                out.append(signal("dead-code", [path], "unused file", "knip"))
+            for export in issue.get("exports", []) + issue.get("types", []):
+                out.append(signal("dead-code", [f"{path}:{export.get('line', '')} {export['name']}"],
+                                  f"unused export {export['name']}", "knip"))
+    return out
+
+
+def vulture(files):
+    roots = sorted({f.parts[0] for f in files if f.suffix == ".py" and len(f.parts) > 1})
+    if not roots:
+        return []
+    result = run(["pipx", "run", "vulture", *roots, "--min-confidence", "60"])
+    if result is None or result.returncode not in (0, 3):
+        return [signal("tooling", roots, "vulture could not run; unused Python code not checked", "vulture")]
+    out = []
+    for line in result.stdout.splitlines():
+        match = re.match(r"(.+?):(\d+): unused (function|method|class|import) '([^']+)' \((\d+)% confidence\)", line)
+        if not match:
+            continue  # unused variables and attributes are mostly framework fields: too noisy to report
+        path, number, what, name, confidence = match.groups()
+        if re.search(r"(^|/)tests?/|test_", path):
+            continue
+        lines = read(Path(path)).splitlines()
+        nearby = lines[max(int(number) - 2, 0):int(number)]
+        plain = ("@classmethod", "@staticmethod", "@property", "@abstractmethod", "@functools", "@cache", "@lru_cache")
+        if what != "import" and any(l.lstrip().startswith("@") and not l.lstrip().startswith(plain) for l in nearby):
+            continue  # registered by a decorator (a route, a plugin), so nothing calls it by name
+        out.append(signal("dead-code", [f"{path}:{number} {name}"], f"unused {what}, {confidence}% confidence", "vulture"))
+    return out
+
+
+def jscpd():
+    with tempfile.TemporaryDirectory() as tmp:
+        result = run(["npx", "--yes", "jscpd", "--reporters", "json", "--output", tmp, "--min-lines", "5",
+                      "--min-tokens", "40", "--ignore", "**/.diet-code/**,**/node_modules/**", "--silent", "."])
+        report = Path(tmp) / "jscpd-report.json"
+        if result is None or not report.exists():
+            return [signal("tooling", [], "jscpd could not run; block-level duplication not checked", "jscpd")]
+        out = []
+        for dup in json.loads(report.read_text()).get("duplicates", []):
+            first, second = dup["firstFile"], dup["secondFile"]
+            out.append(signal("duplication", [f"{first['name']}:{first['start']}", f"{second['name']}:{second['start']}"],
+                              f"repeated block, {dup['lines']} lines, {dup['tokens']} tokens", "jscpd"))
+        return out
+
+
+def git_history(files):
+    """Hotspots (changed often and large) and pairs of files that change together."""
+    log = run(["git", "log", "-500", "--name-only", "--format=%x00"]).stdout
+    present = {str(f) for f in files}
+    commits = [[p for p in block.split("\n") if p in present] for block in log.split("\0")]
+    commits = [c for c in commits if 0 < len(c) <= 30]  # ignore bulk commits
+    changes = Counter(p for c in commits for p in c)
+    out = []
+    sizes = {p: read(Path(p)).count("\n") for p, n in changes.items() if n >= 3}
+    for path in sorted(sizes, key=lambda p: -changes[p] * sizes[p])[:5]:
+        out.append(signal("hotspot", [path], f"changed in {changes[path]} commits, {sizes[path]} lines", "git history"))
+    together = Counter(pair for c in commits for pair in combinations(sorted(c), 2))
+    pairs = [(n, a, b) for (a, b), n in together.items() if n >= 2 and n / min(changes[a], changes[b]) >= 0.5]
+    for n, a, b in sorted(pairs, key=lambda t: (t[1].split("/")[0] == t[2].split("/")[0], -t[0], t[1], t[2]))[:15]:
+        where = "in different parts of the system" if a.split("/")[0] != b.split("/")[0] else "in the same part"
+        out.append(signal("temporal-coupling", [a, b], f"changed together in {n} commits, {where}", "git history"))
+    return out
+
+
+def dbt_models(files):
+    """dbt models that no other model or exposure refers to."""
+    if not any(f.name == "dbt_project.yml" for f in files):
+        return []
+    models = [f for f in files if f.suffix == ".sql" and "models" in f.parts]
+    referenced = set()
+    for f in files:
+        if f.suffix in {".sql", ".yml", ".yaml"}:
+            referenced |= {m for m in re.findall(r"ref\(\s*['\"](\w+)['\"]\s*\)", read(f)) if m != f.stem}
+    return [signal("dead-model", [m], "no ref() from another model or exposure; check it is not queried directly", "dbt refs")
+            for m in models if m.stem not in referenced and not m.stem.startswith("stg_")] + \
+           [signal("dead-model", [m], "staging model with no ref() from another model", "dbt refs")
+            for m in models if m.stem not in referenced and m.stem.startswith("stg_")]
+
+
+def doc_drift(files):
+    """Names, paths and routes that the docs mention and the code no longer has."""
+    code = {str(f): read(f) for f in files if f.suffix in SOURCE_SUFFIXES}
+    paths = [str(f) for f in files]
+    everything = "\n".join(code.values())
+    out = []
+    for doc in [f for f in files if f.suffix == ".md"]:
+        for number, line in enumerate(read(doc).splitlines(), start=1):
+            for span in re.findall(r"`([^`\n]+)`", line):
+                span = span.strip()
+                route = re.search(r"(?:GET|POST|PUT|PATCH|DELETE)?\s*(/[\w{}/.-]*[\w}])$", span)
+                call = re.fullmatch(r"[\w.]*?(\w+)\(\)", span)
+                if call:
+                    missing = not re.search(r"\b" + re.escape(call.group(1)) + r"\b", everything)
+                elif re.fullmatch(r"[\w./-]+/[\w./-]*", span) and not span.startswith("/"):
+                    missing = not any(span.rstrip("/") in p for p in paths)
+                elif route and span.count("/") >= 2:
+                    missing = re.sub(r"\{\w+\}", "", route.group(1)).rstrip("/") not in re.sub(r"\{\w+\}", "", everything)
+                else:
+                    continue
+                if missing:
+                    out.append(signal("doc-drift", [f"{doc}:{number}"], f"`{span}` is not in the code", "doc check", span))
+    return out
+
+
+def finish(signals, changed):
+    if changed is not None:
+        signals = [s for s in signals if not s["locations"] or s["kind"] == "tooling"
+                   or any(c in " ".join(s["locations"]) for c in changed)]
+    for s in signals:
+        s.setdefault("subject", "")
+        key = "|".join([s["kind"], *sorted(re.sub(r":\d+", "", l) for l in s["locations"]), s["subject"]])
+        s["id"] = "S-" + hashlib.sha1(key.encode()).hexdigest()[:8]
+    unique = {s["id"]: s for s in signals}
+    return sorted(unique.values(), key=lambda s: (s["kind"], s["locations"], s["source"]))
+
+
+def scan(args):
+    files = tracked()
+    changed_file = STATE / "changed_files.txt"
+    changed = None if args.full or not changed_file.exists() or not read(changed_file).strip() \
+        else [l for l in read(changed_file).splitlines() if l]
+    signals = own_scripts(changed is None)
+    if not args.no_tools:
+        if any(f.suffix in JS_SUFFIXES for f in files):
+            signals += knip(files)
+        signals += vulture(files)
+        signals += jscpd()
+    else:
+        signals.append(signal("tooling", [], "outside tools skipped (--no-tools)", "scan.py"))
+    signals += git_history(files) + dbt_models(files) + doc_drift(files)
+    signals = finish(signals, changed)
+    STATE.mkdir(exist_ok=True)
+    SIGNALS.write_text(json.dumps(signals, indent=1) + "\n")
+    print(json.dumps({"signals": len(signals), "by_kind": Counter(s["kind"] for s in signals),
+                      "scope": "full" if changed is None else f"{len(changed)} changed files"}))
+
+
+def merge_reading(args):
+    answers = json.loads(Path(args.merge_reading).read_text())
+    problems = [f"no answer for question '{q['key']}'" for q in QUESTIONS
+                if not any(a.get("question") == q["key"] for a in answers)]
+    problems += [f"answer {i} needs question, concept, places (a list) and agree" for i, a in enumerate(answers)
+                 if not isinstance(a.get("places"), list) or "agree" not in a or not a.get("concept")
+                 or a.get("question") not in {q["key"] for q in QUESTIONS}]
+    if problems:
+        sys.exit("reading pass incomplete:\n  " + "\n  ".join(problems))
+    kinds = {q["key"]: q["kind"] for q in QUESTIONS}
+    found = []
+    for a in answers:
+        if len(a["places"]) < 2 and a["agree"] is not False:
+            continue  # checked, defined once or not at all: nothing to report
+        kind = kinds[a["question"]]
+        if kind == "knowledge":
+            kind = "knowledge-drift" if a["agree"] is False else "knowledge-duplicate"
+        found.append(signal(kind, a["places"], f"{a['concept']}: {a.get('evidence', '')}".strip(),
+                            f"reading:{a['question']}", a["concept"]))
+    existing = [s for s in json.loads(read(SIGNALS) or "[]") if not s["source"].startswith("reading:")]
+    signals = finish(existing + found, None)
+    SIGNALS.write_text(json.dumps(signals, indent=1) + "\n")
+    print(json.dumps({"questions_answered": len(QUESTIONS), "answers": len(answers), "signals_added": len(found),
+                      "signals": len(signals)}))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--full", action="store_true")
+    parser.add_argument("--no-tools", action="store_true", help="skip knip, vulture and jscpd")
+    parser.add_argument("--questions", action="store_true")
+    parser.add_argument("--merge-reading", metavar="FILE")
+    args = parser.parse_args()
+    if args.questions:
+        print(json.dumps(QUESTIONS, indent=1))
+    elif args.merge_reading:
+        merge_reading(args)
+    else:
+        scan(args)
+
+
+if __name__ == "__main__":
+    main()

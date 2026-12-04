@@ -1,0 +1,12 @@
+[
+ {"key": "units", "kind": "knowledge", "ask": "Units and conversions: pack sizes, units of measure, currency conversion."},
+ {"key": "metrics", "kind": "knowledge", "ask": "Business metrics and formulas: revenue, margin, rates, scores."},
+ {"key": "calendar", "kind": "knowledge", "ask": "Calendar and time rules: week, month or fiscal period boundaries and numbering, time zones."},
+ {"key": "validation", "kind": "knowledge", "ask": "Validation rules: identifiers, codes, formats, allowed ranges."},
+ {"key": "constants", "kind": "knowledge", "ask": "Fixed lists and limits: statuses, categories, thresholds, magic numbers."},
+ {"key": "rounding", "kind": "knowledge", "ask": "Rounding and display rules for money, numbers and dates."},
+ {"key": "shapes", "kind": "knowledge", "ask": "Data shapes that cross a boundary: API response models and the client types that mirror them, table columns and the code that reads them."},
+ {"key": "access", "kind": "competing-patterns", "ask": "How each part reaches other systems: API calls, database queries, file access. List each distinct way it is done."},
+ {"key": "layers", "kind": "thin-layer", "ask": "Layers, wrappers and frameworks: modules that only forward calls, and abstractions with a single implementation. List each one with what it forwards to or its one implementation."},
+ {"key": "lookalikes", "kind": "near-duplicate", "ask": "Components, screens, queries or models that are near copies of each other."}
+]
