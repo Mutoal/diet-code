@@ -59,6 +59,8 @@ Separation is what makes the result trustworthy: nobody grades their own work. G
 | verify | issue number and PR number only |
 | docs-sync | files and symbols the run changed, issues from this run |
 
+After triage, run `python ../../scripts/scan.py --account` yourself. It checks that every signal ended in exactly one place: a hypothesis issue, the ledger issue, or a discard with a reason. If it refuses, send its output back to the triager to fix, and check again. Do not dispatch investigate until it passes; if it still refuses after two rounds, stop there and report the signal ids it names.
+
 In Claude Code the agents ship with the plugin, each limited to the tools its phase needs. In other tools, start a fresh session per phase with the same inputs. The verifier must never share a session with the implementer.
 
 A finding labelled `diet:needs-human` is not specified or executed: its fix changes behaviour, and that is a person's call. The planner splits off any part that keeps behaviour as its own issue without that label, and that issue goes through specify, execute and verify like any other. List the waiting findings first in your summary, with what would change.

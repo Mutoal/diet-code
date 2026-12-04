@@ -57,3 +57,21 @@ What still varies: how finely a question is answered (one to six answers each) a
 All five runs also reported things that were not planted and are true of the fixture: sell-through is a ratio of sums in the API and the warehouse but an average of weekly rates in both dashboard cards; Python rounds half to even where TypeScript rounds half up; the TypeScript order form accepts negative cases that Python rejects. These should join the answer key.
 
 Limits: this measured the scan alone. The full pipeline has not been rerun with it, and five runs is a small sample.
+
+## 2026-12-03, later still: every signal accounted for
+
+In two of the four full runs the scan recorded the UPC rule and triage dropped it without a trace. Triage now writes one line per signal in `.diet-code/dispositions.txt` (`issue <N>`, `ledger` or `discard <reason>`) and `scripts/scan.py --account` refuses, naming the ids, until each signal has exactly one.
+
+Reading-signal ids used to hash the concept's wording. They now hash the question and the top-level definition the first listed place sits in. Re-merging the five scan-only runs:
+
+| Reading signals (24 to 29 per run) | Before | After |
+| --- | --- | --- |
+| Distinct ids over the five runs | 125 | 53 |
+| Ids shared by all five runs | 0 | 11 |
+| Ids shared by at least four | 0 | 15 |
+
+The 30 mechanical ids are unchanged. What stays unstable: runs split concepts differently (week number and week start as one answer or two) and sometimes list a different place first. The check does not depend on this, since it compares ids within one run.
+
+Three triage-only runs on Sonnet (signals from scs1, scs2 and sch2; 55 to 59 signals): all three ended balanced. One was refused once (three signals marked `ledger` that the ledger issue did not name), fixed it and passed. The UPC signal went to the ledger issue in all three. Discards ranged from 8 to 16. About $0.28 per triage run.
+
+Limits: triage alone, three runs, local platform. On GitHub and GitLab the script checks the dispositions file only; it cannot see whether the issue names the signal.

@@ -44,4 +44,18 @@ Skip anything already closed as rejected in the findings ledger unless the evide
 
 ## Output
 
-At most `max_deep_dives` hypotheses (from config), ranked. Each becomes an issue labelled `diet:hypothesis` with the signal evidence attached. Everything else worth keeping goes in one ledger issue, not one each: hypotheses beyond the cap (in rank order, so the next run can start from them) and pairs held by the rule of three.
+At most `max_deep_dives` hypotheses (from config), ranked. Each becomes an issue labelled `diet:hypothesis` with the signal evidence attached. Everything else worth keeping goes in one ledger issue labelled `diet:ledger`, not one each: hypotheses beyond the cap (in rank order, so the next run can start from them) and pairs held by the rule of three.
+
+## Account for every signal
+
+A signal that ends up nowhere is lost without a trace, and nobody can tell a decision from an oversight. So every signal in `.diet-code/signals.json` gets exactly one disposition, even the dull ones. Write the ids of the signals behind each hypothesis issue and each ledger item into that issue's text (a line `Signals: S-1a2b3c4d S-5e6f7a8b`), so a later run can match them. Then write `.diet-code/dispositions.txt`, one line per signal, in one of three forms:
+
+```
+S-1a2b3c4d issue 4
+S-5e6f7a8b ledger
+S-9c0d1e2f discard hotspot alone, no smell behind it
+```
+
+A signal that supports two issues goes to the one it supports most. When unsure between ledger and discard, choose ledger. Discard is for false positives, traps explained by a decision record, and context signals that are not findings (hotspots, co-change); the reason says which.
+
+Run `python ../../scripts/scan.py --account`. It refuses and names each signal that is missing, listed twice or badly recorded; fix those and run it again until it prints the counts. Run before the file exists, it lists every signal with its id, which is a convenient worksheet. Report the line it prints.

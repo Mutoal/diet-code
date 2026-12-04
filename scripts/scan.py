@@ -4,6 +4,7 @@
   scan.py [--full] [--no-tools]   run the checks, write .diet-code/signals.json
   scan.py --questions             print the reading-pass questions
   scan.py --merge-reading FILE    check the answers cover every question, add them to signals.json
+  scan.py --account               check every signal has exactly one line in .diet-code/dispositions.txt
 
 Run from the root of the target repository. Without --full, results are limited to
 the files in .diet-code/changed_files.txt. Outside tools (knip, vulture, jscpd) are
@@ -21,10 +22,15 @@ from collections import Counter, defaultdict
 from itertools import combinations
 from pathlib import Path
 
+from diet_config import load_config
+
 HERE = Path(__file__).parent
 STATE = Path(".diet-code")
 SIGNALS = STATE / "signals.json"
+DISPOSITIONS = STATE / "dispositions.txt"
 QUESTIONS = json.loads((HERE.parent / "references" / "reading-questions.json").read_text())
+DEFINITION = re.compile(r"(?:export\s+)?(?:default\s+)?(?:async\s+)?(?:def|class|function|const|let|var|interface|type|enum)"
+                        r"\s+([A-Za-z_]\w*)|([A-Za-z_]\w*)\s*(?::[^=]+)?=[^=]")
 SOURCE_SUFFIXES = {".py", ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".sql", ".go", ".rs", ".yml", ".yaml", ".json"}
 JS_SUFFIXES = {".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs"}
 TOOL_TIMEOUT = 300
@@ -192,7 +198,8 @@ def finish(signals, changed):
                    or any(c in " ".join(s["locations"]) for c in changed)]
     for s in signals:
         s.setdefault("subject", "")
-        key = "|".join([s["kind"], *sorted(re.sub(r":\d+", "", l) for l in s["locations"]), s["subject"]])
+        key = s.pop("key", None) or "|".join(
+            [s["kind"], *sorted(re.sub(r":\d+", "", l) for l in s["locations"]), s["subject"]])
         s["id"] = "S-" + hashlib.sha1(key.encode()).hexdigest()[:8]
     unique = {s["id"]: s for s in signals}
     return sorted(unique.values(), key=lambda s: (s["kind"], s["locations"], s["source"]))
@@ -219,6 +226,19 @@ def scan(args):
                       "scope": "full" if changed is None else f"{len(changed)} changed files"}))
 
 
+def anchor(place):
+    """The file and the top-level definition a `path:line` place sits in: the same after the wording of the
+    answer, the line numbers or the other places change."""
+    match = re.match(r"(.+?):(\d+)", place.strip())
+    if not match:
+        return place.strip()
+    for line in reversed(read(Path(match.group(1))).splitlines()[:int(match.group(2))]):
+        found = DEFINITION.match(line)
+        if found:
+            return f"{match.group(1)} {found.group(1) or found.group(2)}"
+    return match.group(1)
+
+
 def merge_reading(args):
     answers = json.loads(Path(args.merge_reading).read_text())
     problems = [f"no answer for question '{q['key']}'" for q in QUESTIONS
@@ -229,7 +249,7 @@ def merge_reading(args):
     if problems:
         sys.exit("reading pass incomplete:\n  " + "\n  ".join(problems))
     kinds = {q["key"]: q["kind"] for q in QUESTIONS}
-    found = []
+    found, keys = [], Counter()
     for a in answers:
         if len(a["places"]) < 2 and a["agree"] is not False:
             continue  # checked, defined once or not at all: nothing to report
@@ -238,11 +258,49 @@ def merge_reading(args):
             kind = "knowledge-drift" if a["agree"] is False else "knowledge-duplicate"
         found.append(signal(kind, a["places"], f"{a['concept']}: {a.get('evidence', '')}".strip(),
                             f"reading:{a['question']}", a["concept"]))
+        # The id comes from the question and where the first place is defined, not from the wording or from
+        # `agree`, which differ between runs. A second answer with the same key is numbered, never dropped.
+        key = f"reading|{a['question']}|{anchor(a['places'][0]) if a['places'] else ''}"
+        keys[key] += 1
+        found[-1]["key"] = key if keys[key] == 1 else f"{key}|{keys[key]}"
     existing = [s for s in json.loads(read(SIGNALS) or "[]") if not s["source"].startswith("reading:")]
     signals = finish(existing + found, None)
     SIGNALS.write_text(json.dumps(signals, indent=1) + "\n")
     print(json.dumps({"questions_answered": len(QUESTIONS), "answers": len(answers), "signals_added": len(found),
                       "signals": len(signals)}))
+
+
+def account(args):
+    """Refuse unless every signal has exactly one disposition: `<id> issue <N>`, `<id> ledger` or
+    `<id> discard <reason>`. On the local platform the issue or ledger file must also name the id."""
+    signals = {s["id"]: s for s in json.loads(read(SIGNALS) or "[]")}
+    seen, counts, problems = Counter(), Counter(), []
+    issues = {p.name.split("-")[0]: read(p) for p in sorted((STATE / "issues").glob("*.md"))} \
+        if load_config()["platform"] == "local" else None
+    for number, line in enumerate(read(DISPOSITIONS).splitlines(), start=1):
+        if not line.strip() or line.startswith("#"):
+            continue
+        sid, what, rest = (line.split(None, 2) + ["", ""])[:3]
+        seen[sid] += 1
+        counts[what] += 1
+        if sid not in signals:
+            problems.append(f"line {number}: {sid} is not a signal id in {SIGNALS}")
+        elif what == "issue" and re.fullmatch(r"#?\d+", rest.strip()):
+            if issues is not None and sid not in issues.get(rest.strip().lstrip("#").zfill(3), ""):
+                problems.append(f"line {number}: issue {rest.strip()} does not exist or does not name {sid}")
+        elif what == "ledger" and not rest:
+            if issues is not None and not any("diet:ledger" in text and sid in text for text in issues.values()):
+                problems.append(f"line {number}: no issue labelled diet:ledger names {sid}")
+        elif what == "discard" and rest.strip():
+            pass
+        else:
+            problems.append(f"line {number}: write `{sid} issue <number>`, `{sid} ledger` or `{sid} discard <reason>`")
+    problems += [f"{sid} has {n} lines; one signal, one disposition" for sid, n in seen.items() if n > 1]
+    problems += [f"missing: {sid}  {s['kind']}  {' '.join(s['locations'][:2])}  {s['evidence'][:60]}"
+                 for sid, s in signals.items() if sid not in seen]
+    if problems:
+        sys.exit(f"the books do not balance ({len(signals)} signals, {len(problems)} problems):\n  " + "\n  ".join(problems))
+    print(json.dumps({"signals": len(signals), **counts}))
 
 
 def main():
@@ -251,11 +309,14 @@ def main():
     parser.add_argument("--no-tools", action="store_true", help="skip knip, vulture and jscpd")
     parser.add_argument("--questions", action="store_true")
     parser.add_argument("--merge-reading", metavar="FILE")
+    parser.add_argument("--account", action="store_true")
     args = parser.parse_args()
     if args.questions:
         print(json.dumps(QUESTIONS, indent=1))
     elif args.merge_reading:
         merge_reading(args)
+    elif args.account:
+        account(args)
     else:
         scan(args)
 
