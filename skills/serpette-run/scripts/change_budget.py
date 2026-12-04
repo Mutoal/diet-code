@@ -15,7 +15,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from serpette_config import load_config
+from serpette_config import ignored, load_config
 from tracker import TrackerError, Unsupported, tracker
 
 STATE_DIR = Path(".serpette")
@@ -24,6 +24,16 @@ STATE = STATE_DIR / "state.json"
 
 def git(*args, check=True):
     return subprocess.run(["git", *args], check=check, capture_output=True, text=True)
+
+
+def keep_working_files_out_of_commits():
+    """serpette's working files are not the team's code. Committed to the base branch they reach
+    every pull request; only the config is the team's to commit."""
+    exclude = Path(git("rev-parse", "--git-path", "info/exclude").stdout.strip())
+    have = exclude.read_text() if exclude.exists() else ""
+    if not {".serpette/", ".serpette/*"} & {line.strip() for line in have.splitlines()}:
+        exclude.parent.mkdir(parents=True, exist_ok=True)
+        exclude.write_text(have + ("" if have.endswith("\n") or not have else "\n") + ".serpette/*\n!.serpette/config.yaml\n")
 
 
 def own_merged_lines(cfg, since):
@@ -57,6 +67,7 @@ def main():
     args = parser.parse_args()
 
     cfg = load_config()
+    keep_working_files_out_of_commits()
     state = json.loads(STATE.read_text()) if STATE.exists() else {}
     head = git("rev-parse", "HEAD").stdout.strip()
     branch = git("rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
@@ -95,7 +106,7 @@ def main():
     changed, total = [], 0
     for row in numstat.splitlines():
         added, deleted, path = row.split("\t", 2)
-        if added == "-":  # binary
+        if added == "-" or ignored(path, cfg):  # binary, or a path the scan leaves out: not work for a run
             continue
         changed.append(path)
         total += int(added) + int(deleted)

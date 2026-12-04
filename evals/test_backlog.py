@@ -385,6 +385,23 @@ class SavedState(Base):
         self.run_script("run_state.py", "save")
         self.assertEqual(self.saved("rev-list", "--count", "serpette-state"), "2")
 
+    def test_serpette_working_files_are_not_new_work_and_stay_out_of_commits(self):
+        """An agent told to commit before ending pushed .serpette/ to the base branch, and the next
+        run took its own 1,960 lines of records for changed code."""
+        self.write(".git/info/exclude", "")
+        self.write(".serpette/state.json", json.dumps({"last_run_commit": self.git("rev-parse", "HEAD"),
+                                                       "last_full_run_date": TODAY}))
+        self.write(".serpette/signals.json", "line\n" * 500)
+        self.git("add", "-f", ".serpette/signals.json")
+        self.git("commit", "-q", "-m", "run records")
+        self.assertEqual(self.run_script("change_budget.py"), "skip")
+        self.assertIn("changed_lines=0", self.stderr)
+        self.write(".serpette/ranking.json", "{}\n")
+        self.assertEqual(self.git("status", "--porcelain", "-uall"), "?? .serpette/config.yaml",
+                         "only the config is the team's to commit")
+        self.run_script("change_budget.py")
+        self.assertEqual((self.repo / ".git/info/exclude").read_text().count(".serpette/*"), 1, "written once")
+
     def test_nothing_to_save_is_not_a_failure(self):
         self.assertIn("nothing to save", self.run_script("run_state.py", "save"))
 

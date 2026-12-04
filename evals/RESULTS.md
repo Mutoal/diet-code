@@ -318,3 +318,21 @@ Decided where GitHub offers something the local tracker lacks: a pull request cl
 Limits: the stand-in answers as `gh` 2.83 does for this repository; pagination past 1,000 issues or pull requests, rate limits and permissions are untested. Whether phases write `Part of #N`, `Closes #N` and the step label as the platform file asks is a matter for a model run.
 
 The orchestrator now restores the state before deciding the run type and saves it at the end and after a skip, so a cloud run started any other way than the workflow template keeps its state too. The saved branch also carries a `README.md` a person can read. On `platform: local` both commands do nothing. This changes the orchestrator's text in steps 1 and 7 and no run has measured it: whether the orchestrator calls restore and save every time, and saves after a skip, is the first thing to look at in the next day-two run.
+
+## 2026-12-04: first run on a real GitHub repository
+
+One full run through headless Claude Code with the plugin loaded from the `github-day-two` branch, on a private Python repository of about 3,300 lines whose test suite already failed on the base branch (8 of 47). One run, so nothing here says anything about spread.
+
+| | |
+| --- | --- |
+| Signals | 82 (72 mechanical, 10 from the reading pass) |
+| Issues opened | 3 hypotheses (2 confirmed and waiting for a person, 1 rejected), 2 split-off parts, the ledger, the questions issue |
+| Pull requests | 0: the line was stopped because the suite was red before any change |
+| Cost, minutes | $3.24, 10 |
+
+- The orchestrator ran `run_state.py restore` first and saved at the end; the state branch held `state.json` and the readable page. `backlog.py`, run afterwards against the real tracker, sorted it as expected. Closing merged findings, declined pull requests and the own-merge discount were not exercised: there was no pull request.
+- The agent committed `.serpette/` (16 files, 1,960 lines) to the base branch and pushed, following an instruction of the user's to commit before ending. The change budget then counted those lines and answered `incremental` with no code changed. Fixed: paths in `ignore_paths` are left out of the count, `change_budget.py` keeps `.serpette/` except `config.yaml` out of `git status`, and the orchestrator is told not to commit it. Not re-measured.
+- The fast lane proposed removing `ShopifyAPI`, which is imported as `shopify`. It was held, and the triager rejected it. Not fixed: the unused-dependency check does not know packages whose import name differs from the package name.
+- Two issues kept `serpette:hypothesis` beside `serpette:confirmed`. Not fixed.
+- The planner put two anchors on the wrong question. Not fixed.
+- The cost log recorded $0: it has no prices. Not fixed.
