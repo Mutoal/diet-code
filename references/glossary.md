@@ -1,0 +1,57 @@
+# Glossary
+
+Shared vocabulary for all diet-code skills. Using the same words across runs, issues and people keeps findings comparable and points the agent at the right body of knowledge.
+
+## Code smells (Fowler, *Refactoring*)
+- **Shotgun surgery**: one small change forces edits in many scattered places.
+- **Divergent change**: one module keeps changing for many unrelated reasons.
+- **Speculative generality**: abstractions, parameters or hooks built for a future that never came.
+- **Dead code**: never run or called, but still costs readers attention.
+- **Data clumps**: values that always travel together and should be one object.
+
+## Working safely (Feathers, Beck)
+- **Characterisation tests**: tests that record current behaviour, right or wrong, so you can refactor without changing it.
+- **Seams**: places where behaviour can change without editing the code itself.
+- **Make the change easy, then make the easy change**: tidy structure first, in a separate step.
+
+## Design (Ousterhout, Parnas)
+- **Deep module**: simple interface, a lot of functionality behind it.
+- **Shallow module**: an interface nearly as complex as what it hides. A common agent output.
+- **Information hiding**: each module keeps its design decisions private.
+- **Cognitive load**: how much must be held in mind to change code safely.
+
+## History as evidence (Tornhill)
+- **Hotspot**: code that is both complex and frequently changed.
+- **Temporal coupling**: files that always change together in git history.
+
+## Principles (*The Pragmatic Programmer* and others)
+- **DRY**: every piece of knowledge has one authoritative place. Knowledge, not identical-looking text.
+- **Tracer bullets**: a thin end-to-end slice built early, then refined.
+- **Broken windows**: neglect invites more neglect. Agents copy the patterns they see.
+- **Rule of three**: wait for the third duplicate before abstracting.
+- **YAGNI**: don't build what isn't needed yet.
+- **Chesterton's fence**: don't remove something until you know why it is there.
+
+## Domain-driven design (Evans)
+- **Ubiquitous language**: the same domain terms in code, docs and conversation.
+- **Bounded context**: an explicit border inside which a term has one meaning.
+
+## Large changes
+- **Mikado method**: try a change, note what breaks, revert, do prerequisites first, building a graph of safe steps.
+- **Strangler fig**: grow the new around the old, move callers over, then delete the old.
+
+## Complexity and evolution
+- **Essential vs accidental complexity** (Brooks): only the accidental kind is a target.
+- **Lehman's laws**: used software grows in complexity unless work is done to reduce it.
+- **Conway's law**: systems mirror the communication structure that builds them. For agents, that structure is often disconnected sessions.
+- **Gall's law**: a complex system that works evolved from a simple system that worked.
+- **Programming as theory building** (Naur): the program's real substance is the understanding in its builders' heads. Agents lose it every session; write it down.
+
+## From other engineering fields
+- **Muda** (lean): waste. Over-production = generated code nobody needs.
+- **Kaizen**: small continuous improvement. The daily run.
+- **Poka-yoke**: mistake-proofing. Automated checks before each commit.
+- **Jidoka**: stop the line when a defect appears.
+- **Value engineering**: list the functions a thing performs; cut cost that serves no function.
+- **Design for assembly**: reduce part count; every part must justify existing.
+- **Axiomatic design** (Suh): independence axiom (one element per function) and information axiom (the best design needs the least information to understand).

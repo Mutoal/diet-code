@@ -1,0 +1,27 @@
+# Copy to .diet-code/config.yaml in your repository.
+
+# Lines changed since the last run below which the run is skipped and carried over.
+change_threshold_lines: 200
+
+# Force a full run after this many days.
+full_run_every_days: 30
+
+# Maximum hypotheses that go on to investigation in one run.
+max_deep_dives: 3
+
+# Which lens(es) to load: frontend, backend, data. Leave empty to auto-detect.
+lenses: []
+
+# Issue tracker: github or gitlab.
+platform: github
+
+# Model tier per phase. Cheap for detection, strongest for judgement.
+models:
+  scan: haiku
+  triage: haiku
+  investigate: sonnet
+  plan: opus
+  specify: sonnet
+  execute: sonnet
+  verify: opus
+  docs-sync: haiku

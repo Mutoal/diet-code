@@ -1,0 +1,62 @@
+# diet-code
+
+Agent skills that put your codebase on a diet.
+
+AI coding agents add code far more readily than they delete it. Each session starts from scratch, so agents re-implement helpers that already exist, introduce a second way of doing something, and leave dead code behind. Across a team using different agents, this compounds fast. A bigger, less consistent codebase then makes every future agent session slower and less accurate.
+
+diet-code is a set of skills that runs on a schedule (daily is the default) and works the other way: it finds bloat, proves it, plans the removal, does it in small safe steps, and checks the result with an agent that did not do the work.
+
+> Status: early scaffold. Skills are being written and tested on real repos before the first release.
+
+## How it works
+
+```
+diet-run (orchestrator)
+  -> diet-scan         cheap signals, no judgement (scripts first)
+  -> diet-triage       signals become named hypotheses, ranked by value
+  -> diet-investigate  confirm or reject each hypothesis (Chesterton's fence)
+  -> diet-plan         Mikado graph of safe steps, characterisation tests first
+  -> diet-specify      spec + acceptance criteria -> issue + sub-issues (locked)
+  -> diet-execute      small reversible steps, net production lines removed
+  -> diet-verify       independent check against the original goal
+  -> diet-docs-sync    docs and names match the code
+```
+
+Each phase runs as a separate sub-agent with only the permissions it needs. The goal and acceptance criteria are written before implementation and the implementer cannot change them. Metrics come from scripts, not from an agent's own report.
+
+### Keeping it cheap
+
+- **Full run**: first run, on demand, and periodically (monthly by default) to catch slow drift.
+- **Incremental run**: only code changed since the last run, checked against a cached index of the whole codebase so new duplicates of old code are still caught.
+- **Change budget**: small changes carry over to the next day until they cross a threshold. Below it, the run stops before any model call.
+
+Scripts make the cheap decisions; the model is used for judgement.
+
+## Install
+
+### Claude Code
+
+```
+/plugin marketplace add Mutoal/diet-code
+/plugin install diet-code@diet-code
+```
+
+### Other agents
+
+The skills use the open `SKILL.md` format. Copy the `skills/` folder into your agent's skills directory, or point your agent at [AGENTS.md](AGENTS.md).
+
+## Configure
+
+Copy `templates/config.yaml` to `.diet-code/config.yaml` in your repo and adjust thresholds, full-run frequency and the model used for each phase. For a scheduled run on GitHub, copy `templates/diet-code.yml` to `.github/workflows/`; with Claude Code, a scheduled task that runs `diet-run` works too.
+
+## Works alongside
+
+diet-code is a maintenance crew, not a build-time assistant. It pairs well with interactive skills you use while building (for example Matt Pocock's skills): those keep quality high at the source; diet-code cleans up what slips through.
+
+## Foundations
+
+The vocabulary and method come from Fowler, Feathers, Beck, Ousterhout, Tornhill, the Mikado Method, Brooks, Parnas, Lehman, Naur, and from other engineering fields: lean manufacturing, value engineering, design for assembly and axiomatic design. See [references/glossary.md](references/glossary.md) and [references/sources.md](references/sources.md).
+
+## License
+
+MIT

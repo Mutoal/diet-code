@@ -1,0 +1,32 @@
+---
+name: diet-scan
+description: Collects cheap, objective signals of code bloat in a repository (duplication, dead code, hotspots, temporal coupling, doc drift) without judging them. Use as the first phase of a diet-code run or whenever someone wants a quick bloat scan of a codebase.
+---
+
+# diet-scan
+
+Gather signals. Do not decide what is a problem yet; that is triage's job. Keeping detection separate from judgement keeps this phase cheap and its output reproducible.
+
+## Scope
+
+- Incremental run: the changed files from `scripts/change_budget.py`, compared against the codebase index so new code that repeats old code is still caught.
+- Full run: the whole repository.
+
+## Signals to collect
+
+Prefer existing tools and scripts over reading code yourself.
+
+| Signal | What it means | How |
+| --- | --- | --- |
+| Duplication | The same knowledge in two places | Duplicate detectors (e.g. jscpd), plus index lookup for near-duplicates across front end and back end |
+| Dead code | Never called, never run | Unused export/dependency tools for the language (e.g. knip, vulture) |
+| Hotspots | Complex and frequently changed | git log churn x size/complexity (Tornhill) |
+| Temporal coupling | Files that always change together | git log co-change analysis |
+| Competing patterns | Two ways of doing one thing | Compare against `.diet-code/patterns.md` |
+| Doc drift | Docs describe code that changed or no longer exists | Compare doc references to current symbols |
+
+Pick the lens in `../../references/lenses/` that matches the repo (front end, back end, data) for stack-specific signals.
+
+## Output
+
+A JSON list written to `.diet-code/signals.json`: each item has `kind`, `locations`, `evidence` (raw tool output or numbers) and `source` (which tool). No opinions, no fixes.

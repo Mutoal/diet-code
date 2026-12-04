@@ -1,0 +1,13 @@
+{
+  "name": "diet-code",
+  "owner": {
+    "name": "Mutoal"
+  },
+  "plugins": [
+    {
+      "name": "diet-code",
+      "source": "./",
+      "description": "Agent skills that find and remove code bloat created by AI agent coding, run on a schedule."
+    }
+  ]
+}

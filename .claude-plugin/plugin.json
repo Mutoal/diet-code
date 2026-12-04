@@ -1,0 +1,12 @@
+{
+  "name": "diet-code",
+  "description": "Agent skills that find and remove code bloat created by AI agent coding, run on a schedule.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Mutoal"
+  },
+  "homepage": "https://github.com/Mutoal/diet-code",
+  "repository": "https://github.com/Mutoal/diet-code",
+  "license": "MIT",
+  "keywords": ["refactoring", "code-quality", "technical-debt", "dead-code", "duplication"]
+}
