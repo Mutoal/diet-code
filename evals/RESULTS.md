@@ -1,6 +1,6 @@
 # Results on the cpg-analytics fixture
 
-Full runs through headless Claude Code with the plugin loaded, local tracker, orchestrator on Sonnet. 16 planted problems, 3 traps.
+Full runs through headless Claude Code with the plugin loaded, local tracker, orchestrator on Sonnet. 16 planted problems, 3 traps: the key as it stood for the rows below. It has grown since; see the last section.
 
 ## 2026-12-03
 
@@ -57,3 +57,63 @@ What still varies: how finely a question is answered (one to six answers each) a
 All five runs also reported things that were not planted and are true of the fixture: sell-through is a ratio of sums in the API and the warehouse but an average of weekly rates in both dashboard cards; Python rounds half to even where TypeScript rounds half up; the TypeScript order form accepts negative cases that Python rejects. These should join the answer key.
 
 Limits: this measured the scan alone. The full pipeline has not been rerun with it, and five runs is a small sample.
+
+## 2026-12-03, later still: the answer key grew
+
+Every report in the five scan-only runs that the key did not cover was checked against the fixture source, and run where that was cheap. Four went into the key as F17 to F20, one became a fourth trap, and the rest are listed below with the reason. **Every row above this section was scored against 16 findings and 3 traps and has not been rescored.** `score.py detect` now prints planted and later-added findings separately, so new rows can be read against old ones.
+
+### Added
+
+| Id | Problem | Shown by | Named by |
+| --- | --- | --- | --- |
+| F17 | Sell-through is units sold over units shipped in the API, the monthly report and both marts; both cards average the weekly rates | Northmart 2026: monthly report 0.8068 (80.7%), cards 0.8056 (80.6%). Weeks of 10/100 and 900/1000 give 0.83 against 0.50 | 5 of 5 scans |
+| F18 | Units and net revenue round half to even in Python (`round`) and half up in TypeScript (`Math.round`) | 2.5 units: Python 2, TypeScript 3. 0.125: Python 0.12, TypeScript 0.13 | 5 of 5 |
+| F19 | Python rejects negative cases; both TypeScript conversions accept them | -1 case of 24: Python raises, the order form shows -24 units and -$51.60 | 4 of 5 (missed by one Haiku run) |
+| F20 | The Valuco adapter keeps the last 12 digits of a GTIN | GTIN `04006381333931` becomes `006381333931`, which fails the check digit and is not in the catalogue; the catalogue holds that product under its 13-digit code | 3 of 5 (all three Sonnet runs, neither Haiku run) |
+| T4 (trap) | `uvicorn` is flagged as an unused dependency by the mechanical scan and is the server that runs the API | The fixture README now gives the run command, so the repo itself says why. The 30 mechanical signals are unchanged by that edit | flagged in every run, with a caution |
+
+### The five scan-only runs, rescored
+
+Their signals files are unchanged; only the key differs.
+
+| Run | Model | Before (of 16) | After (of 20) | Planted | Added later | Missed |
+| --- | --- | --- | --- | --- | --- | --- |
+| scs1 | Sonnet | 16 | 20 | 16 of 16 | 4 of 4 | none |
+| scs2 | Sonnet | 16 | 20 | 16 of 16 | 4 of 4 | none |
+| scs3 | Sonnet | 16 | 20 | 16 of 16 | 4 of 4 | none |
+| sch1 | Haiku | 16 | 19 | 16 of 16 | 3 of 4 | F20 |
+| sch2 | Haiku | 16 | 18 | 16 of 16 | 2 of 4 | F19, F20 |
+| mechanical scan alone | none | 12 | 12 | 12 of 16 | 0 of 4 | all four need the reading pass |
+
+No earlier finding changed in any run. The old key could not tell Sonnet from Haiku on the scan (16 of 16 everywhere); the new one can. This is not an independent test of the new findings: they were taken from these same runs, so the next scans are the first fair measure.
+
+### True, and not added
+
+| Report | Runs | Why it is not a finding of its own |
+| --- | --- | --- |
+| The EDI export reads a `upc` key that weekly sales rows do not have (every `LIN` line comes out empty) | 4 | The file is dead code (F08). Deleting it is the fix; a second finding would reward repairing it |
+| Currency and percent formatted by hand in DistributorCard | 5 | This is F07's "hard-coded formatting" |
+| `units.ts` falls back to 24 for an unknown pack code where Python raises and the macro gives null | 5 | How F01 shows itself |
+| Hard-coded API host in `fetchSales.ts`; DistributorCard recomputing net revenue | 5 | F06 and F02 |
+| Retailer ids differ between adapter config (Greenbasket) and sample data and dashboard (Lakehead) | 5 | The lists answer different questions (who sends a feed, who has a card); nothing computes a wrong number |
+| Month and quarter buckets use the calendar, not the retail calendar | 4 | One definition each; a design choice, not a copy |
+| Zero shipped gives 0.0 in Python and null in SQL; Python rounds the rate to 4 places | 4 | The Python behaviour is pinned by a test; a difference of representation |
+| Net revenue is rounded per row, then the sum is rounded again by the invoice rule | 3 | No effect on amounts given to the cent |
+| `useWeeklySales` has no error handling where `useProduct` has | 3 | A bug, not bloat |
+| Magic numbers (1.4 markup, 2.15 unit price, 2026), CSV column list, warehouse and API naming the same field differently, ingest that counts rows and does not store them | 2 to 5 | One definition each, or the fixture standing in for a warehouse |
+| Weekly and monthly report builders share a loop | 3 | Two ten-line functions; merging is a matter of taste |
+| Pass-through staging models, hooks around `apiGet` | 2 | Listed without judgement. Staging models are dbt convention; a candidate trap if a decision record is added |
+| Unused exports `ApiError` and `UNITS_PER_CASE`; hotspots and files that change together | every run (mechanical) | True and either trivial (drop the `export` keyword) or context, not problems |
+
+### Not true
+
+| Report | Run | What the code does |
+| --- | --- | --- |
+| `metrics._week_number` gives week 53 for 2026-01-01 | sch1 | It gives 1, the same as `dates.fiscal_week_number`. The Valuco disagreement in the same answer is right |
+| Three copies of the weekly sales fetch | sch1 | Two: SalesTable calls `fetchSales`, it is not a third |
+| "Three ways" the front end calls the API | sch2 | The answer itself lists two |
+| The order form's net revenue leaves out returns "by design of that form" | sch2 | Nothing in the repo says so; this is the planted duplicate F16 |
+| "0.5 cases x 5 differs" and the examples after it | scs3 | A muddled worked example; the last one in the answer is right |
+| Pack code list: copies agree (scs1) and disagree (scs3) | scs1, scs3 | Both are fair for the places each listed; the same concept got opposite labels because the place lists differ |
+
+All six are in the evidence text, not in which files were named, so none changed a score. Four of the six come from Haiku.
