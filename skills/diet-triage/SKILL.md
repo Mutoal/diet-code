@@ -37,6 +37,8 @@ Work down that list from rank 1 until `max_deep_dives` candidates are marked to 
 
 **New code is not dead code.** Something unreferenced that was added within `dead_code_min_age_days` (from the run plan; 14 by default) is more likely unfinished than abandoned. Hold it in the ledger with its author and date instead of proposing deletion. A new duplicate of existing code is still worth raising straight away.
 
+**The fast lane has gone first.** Signals listed under `groups` in `.diet-code/fast_lane.json` are already being removed: open no hypothesis for them. Signals under `held` are yours to judge as usual, and the reason given there is evidence.
+
 Skip anything already closed as rejected in the findings ledger unless the evidence has changed.
 
 ## Output

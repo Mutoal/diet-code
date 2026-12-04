@@ -222,3 +222,21 @@ TRAPS = [
     {"id": "T4", "title": "uvicorn is never imported but it is the server that runs the API (README)",
      "keep": [("backend/requirements.txt", "uvicorn")]},
 ]
+
+# What scripts/fast_lane.py must decide on this repo with --today 2026-12-03 (the day after the last commit).
+# It takes these and nothing else; everything in FAST_LANE_HOLD must be held, as must anything named in TRAPS.
+FAST_LANE_TAKE = {
+    "backend-code": [B + "legacy_export.py"],                                     # F08
+    "backend-dependencies": ["backend/requirements.txt pandas"],                  # F11
+    "frontend-code": [F + "components/PromoBanner.tsx",                           # F09
+                      F + "utils/format.ts formatCaseWeightKg"],                  # F10
+    "frontend-dependencies": ["frontend/package.json axios", "frontend/package.json moment"],  # F11
+}
+FAST_LANE_HOLD = {
+    B + "order_totals.py": "one day old (part of F16)",
+    "backend/requirements.txt uvicorn": "started from the command line, never imported",
+    D + "models/marts/fct_promo_lift_old.sql": "F12: the table may be queried from outside the repo",
+    B + "exporters/base.py:48 available": "a method (part of F13)",
+    F + "api/client.ts:3 ApiError": "used inside its own file",
+    F + "utils/units.ts:2 UNITS_PER_CASE": "used inside its own file (part of F01)",
+}

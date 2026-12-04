@@ -22,6 +22,8 @@ To run a maintenance pass on a repository, read and follow `skills/diet-run/SKIL
 
 Shared material lives in `references/` (vocabulary, domain lenses, platform commands) and `scripts/` (deterministic checks).
 
+`scripts/fast_lane.py` picks the removals that need no investigation; the rules are in `references/fast-lane.md`.
+
 Run each phase in a fresh session or sub-agent, with only the inputs listed in `skills/diet-run/SKILL.md`. `agents/` holds ready-made sub-agent definitions for Claude Code; they also document which tools each phase should have. The session that verifies a change must not be the one that made it.
 
 ## Rules every phase follows

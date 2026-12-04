@@ -11,6 +11,9 @@ DEFAULTS = {
     "full_run_every_days": 30,
     "max_deep_dives": 3,
     "dead_code_min_age_days": 14,
+    "fast_lane": "on",
+    "fast_lane_max_lines": 300,
+    "fast_lane_keep": [],
     "platform": "github",
     "lenses": [],
     # scan stays on sonnet: haiku named every planted problem in 16 of 16 reading passes, but 3 mislabelled a drift

@@ -11,6 +11,9 @@ from diet_config import load_config
 
 PHASES = [
     ("scan", "diet-scanner", "once, after scripts/scan.py has run: the reading pass"),
+    ("fast-lane specify", "diet-specifier", "once per group printed by scripts/fast_lane.py: open its issue"),
+    ("fast-lane execute", "diet-implementer", "straight after that group's specify"),
+    ("fast-lane verify", "diet-verifier", "a fresh agent; finish one group before starting the next, and all groups before triage"),
     ("triage", "diet-triager", "once"),
     ("investigate", "diet-investigator", "once per hypothesis; these may run in parallel"),
     ("plan", "diet-planner", "once per confirmed finding, one at a time"),
@@ -23,13 +26,16 @@ PHASES = [
 
 def main():
     config = load_config()
+    lane = "off" if str(config["fast_lane"]).lower() in ("off", "false", "no", "0") else "on"
     print(json.dumps({
         "platform": config["platform"],
         "max_deep_dives": config["max_deep_dives"],
         "dead_code_min_age_days": config["dead_code_min_age_days"],
+        "fast_lane": lane,
+        "fast_lane_max_lines": config["fast_lane_max_lines"],
         "lenses": config["lenses"],
-        "phases": [{"phase": phase, "agent": agent, "model": config["models"].get(phase, "sonnet"), "when": when}
-                   for phase, agent, when in PHASES],
+        "phases": [{"phase": phase, "agent": agent, "model": config["models"].get(phase.split()[-1], "sonnet"), "when": when}
+                   for phase, agent, when in PHASES if lane == "on" or not phase.startswith("fast-lane")],
     }, indent=2))
 
 

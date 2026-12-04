@@ -88,6 +88,8 @@ def knip(files):
             path = manifest.parent / issue["file"]
             if issue.get("files"):
                 out.append(signal("dead-code", [path], "unused file", "knip"))
+            for dep in issue.get("dependencies", []):  # same id as the unused_deps.py signal: a second source
+                out.append(signal("unused-dependency", [manifest], f"{dep['name']}: knip finds no use", "knip", dep["name"]))
             for export in issue.get("exports", []) + issue.get("types", []):
                 out.append(signal("dead-code", [f"{path}:{export.get('line', '')} {export['name']}"],
                                   f"unused export {export['name']}", "knip"))
@@ -201,7 +203,12 @@ def finish(signals, changed):
         key = s.pop("key", None) or "|".join(
             [s["kind"], *sorted(re.sub(r":\d+", "", l) for l in s["locations"]), s["subject"]])
         s["id"] = "S-" + hashlib.sha1(key.encode()).hexdigest()[:8]
-    unique = {s["id"]: s for s in signals}
+    unique = {}
+    for s in signals:
+        first = unique.get(s["id"])
+        if first and s["source"] not in first["source"]:  # two tools agree: keep both names
+            s.update(source=f"{first['source']} + {s['source']}", evidence=first["evidence"])
+        unique[s["id"]] = s
     return sorted(unique.values(), key=lambda s: (s["kind"], s["locations"], s["source"]))
 
 

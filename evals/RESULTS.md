@@ -196,3 +196,19 @@ Which findings are investigated was a judgement, and four full runs chose six di
 What still varies: ranks four and five follow how the reading pass splits a concept (pack sizes also appears as a pack code list, a conversion function and a validation rule), and issue titles and length differ between triage runs. Week number, investigated in three of the four earlier runs, now ranks ninth to thirteenth: its copies are both in the back end, so it crosses one or two parts where the top three cross three.
 
 Limits: the three triage runs passed nothing over, so the listed reasons have not been exercised by a model, only by hand against the check. No full run has used the ranking yet.
+## 2026-12-03, later still: the fast lane
+
+`scripts/fast_lane.py` picks the removals that need no investigation, so they stop competing for the three slots. Checked without a model by `evals/test_fast_lane.py` (14 checks, all pass), then one full run:
+
+| | Four runs before | One run with the fast lane |
+| --- | --- | --- |
+| Unused dependencies, unused export, unrendered component, dead EDI module | acted on in 1 run of 4 (the EDI module, once) | all six removed, in four pull requests, each verified |
+| Net production lines removed | 0 to 39 | 59: 43 by the fast lane, 16 by an investigated finding |
+| Investigations | 3 | 3 (week number, pack sizes, UPC check), all left for a person as before |
+| Held by the lane | | `order_totals.py` (one day old), uvicorn, the dead dbt model, a method, two exports used in their own file |
+| Traps intact, tests | 3 of 3, pass | 3 of 3, pass on all six branches |
+| Cost, minutes | $1.05 to $2.50, 4 to 15 | $2.90, 13 |
+
+The lane's list was the same as the answer key, and each verifier found the lock printed by `--check` equal to the one in its issue. pandas counts as zero lines because `net_lines.py` treats `.txt` files as non-production.
+
+Limits: one run, so nothing here is a measure of spread. Twelve of the 22 sub-agent calls were fast-lane calls, four of them verifiers on the most expensive tier. The orchestrator started one group's specify while the previous group's verify was still running, against the skill.
