@@ -1,8 +1,11 @@
 {
-  "name": "serpette",
+  "name": "@mutoal/serpette",
   "version": "0.1.0",
   "description": "Agent skills that prune a codebase: find and remove the bloat AI coding agents leave behind, in small verified steps, on a schedule.",
   "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
   "author": "Mutoal",
   "homepage": "https://github.com/Mutoal/serpette",
   "repository": {

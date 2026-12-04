@@ -9,7 +9,7 @@ This repo is itself the product: skills that remove bloat. Hold it to the same s
 - Shared scripts and references live inside the orchestrator skill, `skills/serpette-run/`, and the other skills reach them as `../serpette-run/scripts/...` and `../serpette-run/references/...`. Tools that install skills copy skill folders and nothing else, so anything a skill needs has to be inside one. `python evals/test_paths.py` fails when a skill names a path that is not there.
 - Every change to a skill should be checked against `evals/` before merging.
 - Use the vocabulary in `skills/serpette-run/references/glossary.md` consistently across skills.
-- The version is written in three manifests (`.claude-plugin/plugin.json`, `plugin.json`, `package.json`) because each host reads its own. Change all three together; `python evals/test_manifests.py` fails when they differ.
+- The version is written in three manifests (`.claude-plugin/plugin.json`, `plugin.json`, `package.json`) because each host reads its own. Change all three together; `python evals/test_manifests.py` fails when they differ. The npm package is `@mutoal/serpette`, under the organisation; the plugin name stays `serpette`.
 
 ## Narrow the cone
 
