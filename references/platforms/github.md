@@ -12,6 +12,14 @@ Skills speak in abstract operations. This file maps them to the `gh` CLI. An MCP
 | Open PR | `gh pr create --title ... --body-file ... --label diet-code` |
 | Review | `gh pr review N --approve` / `--request-changes --body-file ...` |
 
+## Questions for a person
+
+The list (`../questions.md`) is the body of the one open issue labelled `diet:questions`. People answer by ticking a box in the issue or by commenting `Q-<id>: <answer>`.
+
+- Start of run, and again just before writing back so a tick made during the run is not lost: `gh issue view N --json body -q .body > .diet-code/q-body.md`, `gh issue view N --json comments -q '.comments[].body' > .diet-code/q-comments.txt`, then `python scripts/questions.py pull --body .diet-code/q-body.md --comments .diet-code/q-comments.txt`.
+- `status` needs the waiting findings: `--needs-human "$(gh issue list --label diet:needs-human --state open --json number -q '[.[].number|tostring]|join(",")')"`.
+- End of run: `gh issue edit N --body-file .diet-code/questions.md`, or `gh issue create --title "diet-code: questions for a person" --label diet:questions --body-file .diet-code/questions.md` when there is no such issue and the file has a question.
+
 ## Labels (state machine)
 
 `diet:hypothesis` -> `diet:confirmed` | `diet:rejected` -> `diet:specified` -> `diet:in-progress` -> `diet:verified` | `diet:blocked`

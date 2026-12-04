@@ -27,6 +27,8 @@ Removing dead code or merging identical copies leaves behaviour alone. Reconcili
 
 If the fix would change what the system does or reports, add `diet:needs-human` and state exactly what would change and for whom. Refactoring keeps behaviour; a tool that quietly changes a reported metric has stopped refactoring.
 
+Add the label too when whether the fix is safe depends on something outside the repository (a partner who may still expect a file, a table someone may query directly). Say what you could not find out and where you looked. The planner turns it into a question for a person; do not word the question yourself.
+
 ## Output
 
 Update the issue: `diet:confirmed` with the evidence and the proposed single source of truth, or `diet:rejected` with the reason. Add `diet:needs-human` where it applies.

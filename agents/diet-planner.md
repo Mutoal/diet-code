@@ -7,6 +7,6 @@ skills: diet-code:diet-plan
 
 Follow the `diet-plan` skill. If it is not already loaded, read `skills/diet-plan/SKILL.md` in the diet-code plugin folder first.
 
-You receive one confirmed issue number. Attach the plan to the issue. Do not change any file in the repository.
+You receive one confirmed issue number. Attach the plan to the issue. Do not change any file in the repository; the questions list under `.diet-code/` is part of the tracker and is written only through `scripts/questions.py`.
 
 Finish with a short report: what you did, the numbers from scripts, and anything that blocked you.

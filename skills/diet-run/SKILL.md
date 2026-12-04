@@ -17,7 +17,7 @@ Software that is used keeps growing in complexity unless someone works to reduce
 
 Run `python ../../scripts/change_budget.py`. It reads `.diet-code/state.json` and `.diet-code/config.yaml` and prints one of:
 
-- `skip`: changes since the last run are under the threshold. The script records them as carried over. Stop here. This costs nothing, which is the point.
+- `skip`: changes since the last run are under the threshold. The script records them as carried over. Stop here, unless `python ../../scripts/questions.py status` gives a finding the action `close` or `replan`: a person's answer is worth a run even when the code has not moved. In that case do step 2 and step 3, then only plan and the later phases for those findings, and docs-sync. Otherwise stopping costs nothing, which is the point.
 - `incremental`: run the pipeline on the changed files only.
 - `full`: first run, a full run is due, or the user asked for one (`--full`).
 
@@ -28,6 +28,7 @@ Read what earlier sessions left so you do not start from zero:
 - Issues with `diet:` labels on the tracker, open and closed: the findings ledger (see `../../references/platforms/`).
 - `docs/decisions/` (architecture decision records) if present.
 - `.diet-code/patterns.md`: the canonical way this repo does things.
+- Answers from people: run `python ../../scripts/questions.py status` and carry out the action it gives for each waiting finding (`close`, `replan` or `wait`), as set out in `../../references/questions.md`. An answer is the one thing a person has told this pass directly, so act on it before looking for anything new.
 
 ## 3. Stop the line if something is already broken (jidoka)
 
@@ -67,7 +68,7 @@ After triage, run `python ../../scripts/scan.py --account` yourself. It checks t
 
 In Claude Code the agents ship with the plugin, each limited to the tools its phase needs. In other tools, start a fresh session per phase with the same inputs. The verifier must never share a session with the implementer.
 
-A finding labelled `diet:needs-human` is not specified or executed: its fix changes behaviour, and that is a person's call. The planner splits off any part that keeps behaviour as its own issue without that label, and that issue goes through specify, execute and verify like any other. List the waiting findings first in your summary, with what would change.
+A finding labelled `diet:needs-human` is not specified or executed: its fix changes behaviour, and that is a person's call. The planner splits off any part that keeps behaviour as its own issue without that label, and that issue goes through specify, execute and verify like any other. The planner puts what a person must settle on the questions list.
 
 Fast-lane groups run one at a time, each through specify, execute and verify, before triage starts: they are the surest gain, and nothing else may be reading the working folder while a branch is checked out. They do not count against `max_deep_dives`.
 
@@ -85,4 +86,14 @@ If verification fails: label the issue `diet:blocked`, stop dispatching execute 
 
 ## Output
 
-A short summary: run type, what the fast lane removed and what it held (from `.diet-code/fast_lane.json`), findings opened, PRs opened, anything blocked or carried over, net production lines removed (`../../scripts/net_lines.py`) and cost (`../../scripts/log_cost.py summary --run <date> --net-lines <n>`).
+Run `python ../../scripts/questions.py status` again. Start the summary with its open questions, each as id, question and finding, worded as the script prints them, and say where to answer (the platform file names the place). Then say which answers this run picked up and what it did with each.
+
+Then a short summary: run type, what the fast lane removed and what it held (from `.diet-code/fast_lane.json`), findings opened, PRs opened, anything blocked or carried over, net production lines removed (`../../scripts/net_lines.py`) and cost (`../../scripts/log_cost.py summary --run <date> --net-lines <n>`).
+
+End with bugs noticed in passing, if any (see below).
+
+## Bugs noticed in passing
+
+diet-code removes bloat; it does not hunt for bugs. But an agent reading code closely will sometimes see one, and the reading is already paid for. Each agent's report ends with any it noticed. Append each to `.diet-code/bugs-noticed.md` as one line, `path:line | what goes wrong | an input that shows it | phase`, skipping any whose path and line are already there, and list this run's new ones at the end of the summary.
+
+That is all that happens to them. Nobody looks for bugs, investigates one further, fixes one or spends an investigation slot on one. A drifted copy of a rule is a finding, not a bug, and goes through triage as usual.

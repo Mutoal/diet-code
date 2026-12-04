@@ -12,4 +12,6 @@ Same abstract operations, mapped to the `glab` CLI.
 | Open MR | `glab mr create --title ... --description ... --label diet-code` |
 | Review | `glab mr approve N` / `glab mr note N --message ...` |
 
+Questions for a person work as in `github.md`: one issue labelled `diet:questions`, body copied out with `glab issue view N --output json` (field `description`; add `--comments` for the notes) and back with `glab issue update N --description "$(cat .diet-code/questions.md)"`.
+
 Labels and permissions are the same as in `github.md`.

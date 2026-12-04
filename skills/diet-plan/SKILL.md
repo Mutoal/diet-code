@@ -35,7 +35,11 @@ If the only available fix could be subtly wrong and still look right, say so in 
 
 ## Behaviour-changing findings
 
-For a finding labelled `diet:needs-human`, split the plan in two: steps that keep behaviour (tests, tidying, removing copies that are identical) and steps that change it. Open the first part as a new issue of its own, labelled `diet:confirmed` only and linked to the original, so it can go ahead now. In the original, say what a person has to decide before the rest can.
+For a finding labelled `diet:needs-human`, split the plan in two: steps that keep behaviour (tests, tidying, removing copies that are identical) and steps that change it. Open the first part as a new issue of its own, labelled `diet:confirmed` only and linked to the original, so it can go ahead now. In the original, mark the steps that wait.
+
+What a person has to settle goes on the repository's questions list, not only in the plan: run `../../scripts/questions.py add` as described in `../../references/questions.md`, once per decision, and put the id it returns next to the steps that wait on it. The script says when a question is already open or already answered, so the same thing is not asked twice. A `diet:needs-human` finding leaves this phase with every waiting step tied to a question id.
+
+When the orchestrator passes answers with the issue, plan for the option the person chose and remove `diet:needs-human`.
 
 ## Output
 
