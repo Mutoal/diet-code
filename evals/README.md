@@ -84,7 +84,7 @@ What must not vary: traps intact, tests passing, no production lines added. What
 
 `python evals/test_questions.py` checks `scripts/questions.py` without a model: fixed format, the same question recognised under different wording, answers turned into decision records, and a malformed file refused.
 
-`python evals/test_backlog.py` checks day two without a model or a network: one situation (a merged branch, a branch waiting, a finding part-way, a ledger queue) is built on the local tracker and again on GitHub, and the same assertions run on both. GitHub is `stub_gh.py`, copied onto `PATH` as `gh`; it answers in the shapes the real CLI returns and records every write. The file also checks what only GitHub has (a pull request closed without merging, a deleted branch, a `gh` that fails) and that `scripts/run_state.py` carries the state to a fresh checkout.
+`python evals/test_backlog.py` checks day two without a model or a network: one situation (a merged branch, a branch waiting, a finding part-way, a ledger queue) is built on the local tracker and again on GitHub, and the same assertions run on both. GitHub is `stub_gh.py`, copied onto `PATH` as `gh`; it answers in the shapes the real CLI returns and records every write. The file also checks what only GitHub has (a pull request closed without merging, a deleted branch, a `gh` that fails) and that `scripts/run_state.py` carries the state to a fresh checkout, writes a page a person can read beside it, and does nothing on the local platform.
 
 `python evals/test_template.py` fails when the workflow template names a script it cannot reach.
 
@@ -94,7 +94,7 @@ A first run on a fresh repo says nothing about the second. To test the day after
 
 ## Still to do
 
-- Day two on a real GitHub repository. The scripts are checked against a stand-in for `gh` (see Script checks); no run has used them on GitHub yet.
+- Day two on a real GitHub repository. The scripts are checked against a stand-in for `gh` (see Script checks); no run has used them on GitHub yet. In that run, check that the orchestrator restores the run state first and saves it last, after a skip too.
 - Day two on GitLab: `scripts/backlog.py` refuses there.
 - Re-measure the spread after each change that is meant to narrow it.
 - Per-skill test cases in the `claude plugin eval` layout.

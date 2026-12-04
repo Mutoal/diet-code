@@ -87,7 +87,7 @@ The repository follows the open Agent Plugins layout (`plugin.json` and `skills/
 
 ## Configure
 
-Copy `templates/config.yaml` to `.serpette/config.yaml` in your repo and adjust thresholds, full-run frequency and the model used for each phase. For a scheduled run on GitHub, copy `templates/serpette.yml` to `.github/workflows/` (it keeps the run state on a branch named `serpette-state`); with Claude Code, a scheduled task that runs `serpette-run` works too.
+Copy `templates/config.yaml` to `.serpette/config.yaml` in your repo and adjust thresholds, full-run frequency and the model used for each phase. To run on a schedule, start your agent on one and ask it to run serpette: a Claude Code scheduled task, or on GitHub Actions `templates/serpette.yml` copied to `.github/workflows/`, which decides whether there is anything to do before any model starts. On GitHub, serpette keeps where the last run stopped on a branch named `serpette-state` in your repository, with a `README.md` you can read, so a run that starts from a fresh checkout carries on from the one before.
 
 ## Example: a CPG analytics stack
 

@@ -345,10 +345,11 @@ class GitHubTracker(Rules, Base):
 
 
 class SavedState(Base):
-    """A scheduled job starts from a fresh checkout each day; the run state has to come from somewhere."""
-    platform = "local"
+    """A run in the cloud starts from a fresh checkout each day; the run state has to come from somewhere."""
+    platform = "github"
 
     def build(self, issues, pulls):
+        GitHubTracker.build(self, [], [])  # the change budget reads the tracker on a quiet day
         self.remote = Path(self.tmp.name) / "remote.git"
         subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(self.remote)], check=True)
         self.git("remote", "add", "origin", str(self.remote))
@@ -371,7 +372,7 @@ class SavedState(Base):
         self.assertIn("carried_over", state)
         self.assertIn("saved", self.run_script("run_state.py", "save"))
         self.assertEqual(self.git("status", "--porcelain"), "", "saving must not touch the working folder or the branch")
-        self.assertEqual(self.saved("ls-tree", "--name-only", "serpette-state"), "state.json")
+        self.assertEqual(self.saved("ls-tree", "--name-only", "serpette-state"), "README.md\nstate.json")
 
         fresh = Path(self.tmp.name) / "fresh"
         subprocess.run(["git", "clone", "-q", str(self.remote), str(fresh)], check=True, capture_output=True)
@@ -386,6 +387,34 @@ class SavedState(Base):
 
     def test_nothing_to_save_is_not_a_failure(self):
         self.assertIn("nothing to save", self.run_script("run_state.py", "save"))
+
+    def test_a_person_can_read_the_state_on_the_branch(self):
+        head = self.git("rev-parse", "HEAD")
+        self.write(".serpette/state.json", json.dumps({"last_run_commit": head, "last_full_run_date": "2026-07-01",
+                                                       "last_run_date": "2026-07-08", "last_run_type": "incremental",
+                                                       "carried_over": {"lines": 12, "checked": "2026-07-09"}}))
+        self.run_script("run_state.py", "save")
+        page = self.saved("show", "serpette-state:README.md")
+        for said in (f"`{head[:7]}`", "2026-07-08 (incremental)", "Last full run: 2026-07-01",
+                     "12 (counted 2026-07-09)", "state.json"):
+            self.assertIn(said, page)
+
+    def test_state_that_cannot_be_read_is_not_saved(self):
+        self.write(".serpette/state.json", "{half")
+        self.assertIn("not valid JSON", self.run_script("run_state.py", "save", code=1))
+        self.assertEqual(self.saved("branch", "--list", "serpette-state"), "")
+
+    def test_a_missing_branch_leaves_the_state_on_disk_alone(self):
+        self.write(".serpette/state.json", "{}\n")
+        self.assertIn("keeping", self.run_script("run_state.py", "restore"))
+        self.assertEqual((self.repo / ".serpette/state.json").read_text(), "{}\n")
+
+    def test_on_the_local_platform_nothing_leaves_the_machine(self):
+        self.write(".serpette/config.yaml", "platform: local\n")
+        self.write(".serpette/state.json", "{}\n")
+        self.assertIn("platform local", self.run_script("run_state.py", "save"))
+        self.assertIn("platform local", self.run_script("run_state.py", "restore"))
+        self.assertEqual(self.saved("branch", "--list", "serpette-state"), "")
 
 
 if __name__ == "__main__":

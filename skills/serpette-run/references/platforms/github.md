@@ -22,7 +22,7 @@ Skills speak in abstract operations. This file maps them to the `gh` CLI. An MCP
 
 When a person merges the pull request, the next run closes the issue and its sub-issues. When a person closes it without merging, the finding is listed as `declined` and no run touches it again; what happens to it is theirs to decide. Never merge a `serpette/` pull request and never close one.
 
-A scheduled job starts from a fresh checkout, so `.serpette/state.json` is kept on a branch named `serpette-state` by `scripts/run_state.py` (`restore` before the run type is decided, `save` at the end, after a skip too). `templates/serpette.yml` does both.
+A run in the cloud starts from a fresh checkout, so `.serpette/state.json` is kept on a branch named `serpette-state` by `scripts/run_state.py` (`restore` before the run type is decided, `save` at the end, after a skip too). The orchestrator calls both. `templates/serpette.yml` calls them as well, because it decides the run type before any model starts. The branch also holds a `README.md` that says the same thing for a person; never edit or merge the branch.
 
 ## Questions for a person
 
