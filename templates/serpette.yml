@@ -28,7 +28,7 @@ jobs:
       - name: Decide run type (no model call)
         id: budget
         run: |
-          curl -sSL https://raw.githubusercontent.com/Mutoal/serpette/main/scripts/change_budget.py -o /tmp/change_budget.py
+          curl -sSL https://raw.githubusercontent.com/Mutoal/serpette/main/skills/serpette-run/scripts/change_budget.py -o /tmp/change_budget.py
           echo "type=$(python3 /tmp/change_budget.py ${{ inputs.full && '--full' || '' }})" >> "$GITHUB_OUTPUT"
 
       - name: Run serpette

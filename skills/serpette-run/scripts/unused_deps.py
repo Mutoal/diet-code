@@ -11,6 +11,8 @@ import re
 import subprocess
 from pathlib import Path
 
+from serpette_config import ignored, load_config
+
 JS_SUFFIXES = {".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".vue", ".svelte"}
 IMPORT_NAMES = {"pyyaml": "yaml", "pillow": "PIL", "scikit-learn": "sklearn", "beautifulsoup4": "bs4",
                 "python-dateutil": "dateutil", "psycopg2-binary": "psycopg2", "opencv-python": "cv2",
@@ -19,7 +21,8 @@ IMPORT_NAMES = {"pyyaml": "yaml", "pillow": "PIL", "scikit-learn": "sklearn", "b
 
 def tracked_files():
     out = subprocess.run(["git", "ls-files"], check=True, capture_output=True, text=True).stdout
-    return [Path(p) for p in out.splitlines()]
+    config = load_config()
+    return [Path(p) for p in out.splitlines() if not ignored(p, config)]
 
 
 def sources_under(folder, files, suffixes):

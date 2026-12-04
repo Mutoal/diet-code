@@ -13,12 +13,12 @@ Implement the sub-issues in order, smallest safe step at a time.
 - **Start from green.** Run the tests before changing anything. If they already fail, stop and report it (jidoka); a refactor on failing tests cannot be verified.
 - **One step, run tests, commit.** Small steps keep every point revertible. Name the sub-issue in each commit message so every change traces back to the spec.
 - **Stay inside the spec.** Do not change an interface the spec did not list, and do not fix unrelated things you notice; open a hypothesis issue for them instead.
-- **Mistake-proof (poka-yoke).** Before each commit, run the tests and `../../scripts/net_lines.py`. A step that adds production lines needs a reason in the commit message.
+- **Mistake-proof (poka-yoke).** Before each commit, run the tests and `../serpette-run/scripts/net_lines.py`. A step that adds production lines needs a reason in the commit message.
 - **Do not add bloat while removing it.** New tests and docs should be as small as they can be while still doing their job.
 
 ## Fast-lane issues
 
-An issue labelled `serpette:fast-lane` lists items to delete. Delete exactly those, one commit per item, on a branch whose name ends with the group's branch suffix (`fast-<group>`, after the usual prefix); the script uses that name to see the change is still open. Remove a dependency with the package manager's own command when a lock file sits beside the manifest, so the tool rewrites the lock. Before opening the pull request, run `python ../../scripts/fast_lane.py --check <group>` and make it pass by deleting less or reverting, never by editing other code. An item that will not go by deletion alone stays, with a comment on the issue.
+An issue labelled `serpette:fast-lane` lists items to delete. Delete exactly those, one commit per item, on a branch whose name ends with the group's branch suffix (`fast-<group>`, after the usual prefix); the script uses that name to see the change is still open. Remove a dependency with the package manager's own command when a lock file sits beside the manifest, so the tool rewrites the lock. Before opening the pull request, run `python ../serpette-run/scripts/fast_lane.py --check <group>` and make it pass by deleting less or reverting, never by editing other code. An item that will not go by deletion alone stays, with a comment on the issue.
 
 ## Output
 

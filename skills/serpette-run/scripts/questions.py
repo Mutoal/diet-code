@@ -283,7 +283,8 @@ def cmd_add(args):
                      "for one place, use kind intended")
         if len(options) < 2:
             sys.exit("refused: kind which-is-right needs at least two --option, one per variant")
-        options = options + ["Neither: say what is right under Answer"]
+        if not any(option.strip().lower().startswith("neither") for option in options):
+            options = options + ["Neither: say what is right under Answer"]
     digest = hashlib.sha1((args.kind + "|" + "|".join(anchors)).encode()).hexdigest()
     qid = next("Q-" + digest[:n] for n in range(6, 41) if "Q-" + digest[:n] not in {k["id"] for k in known})
     who = "; ".join(part for part in (args.ask, who_knows(anchors)) if part) or "unknown"

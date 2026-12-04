@@ -6,7 +6,7 @@ Everything lives under `.serpette/` in the target repo. Keep that folder out of 
 
 | Operation | How |
 | --- | --- |
-| List findings | `python scripts/backlog.py` (in the plugin folder): the tracker sorted into blocked, waiting for a person, waiting for a merge, part-way, rejected and queued |
+| List findings | `python scripts/backlog.py` (in the `serpette-run` skill's folder): the tracker sorted into blocked, waiting for a person, waiting for a merge, part-way, rejected and queued |
 | Ledger issue | The one issue file with `labels: [serpette:ledger]`, kept for the life of the repository, with `## Queue`, `## Held` and `## Rejected` sections |
 | Open issue | Write `.serpette/issues/<NNN>-<slug>.md`, numbered from 001 |
 | Create sub-issue | A new issue file with `parent: <NNN>` |

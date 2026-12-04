@@ -7,12 +7,12 @@ description: Reads a codebase for knowledge that is defined in more than one pla
 
 The scan has two parts, and you do the second.
 
-1. **Mechanical checks** are done by `scripts/scan.py` before you start: duplicate code, unused code and dependencies, dead dbt models, stale doc references, hotspots and files that change together. No model is involved, so they come out the same every time. Do not redo them or second-guess them.
+1. **Mechanical checks** are done by `../serpette-run/scripts/scan.py` before you start: duplicate code, unused code and dependencies, dead dbt models, stale doc references, hotspots and files that change together. No model is involved, so they come out the same every time. Do not redo them or second-guess them.
 2. **The reading pass** is yours: finding the same piece of knowledge written in more than one place. No tool can do this, because the copies share a meaning and not a text: a pack-size table in Python, a CASE statement in SQL and a constant in TypeScript.
 
 ## Method
 
-Run `python ../../scripts/scan.py --questions` (path relative to this skill) and answer every question, in the order given. The questions are fixed so that two scans of the same code look for the same things.
+Run `python ../serpette-run/scripts/scan.py --questions` (path relative to this skill) and answer every question, in the order given. The questions are fixed so that two scans of the same code look for the same things.
 
 For each question:
 
@@ -24,7 +24,7 @@ For each question:
 
 On an incremental run, answer for the concepts the changed files define or use, and still list every place across the whole codebase.
 
-If a lens in `../../references/lenses/` matches the repo (front end, back end, data), read it for where such knowledge tends to hide in that stack.
+If a lens in `../serpette-run/references/lenses/` matches the repo (front end, back end, data), read it for where such knowledge tends to hide in that stack.
 
 Record what is there. Do not decide whether a duplicate is a problem, deliberate or worth fixing, even when a decision record says it is intended. Later phases judge; a scan that filters gives a different answer every time.
 
@@ -41,4 +41,4 @@ Write `.serpette/reading.json`, a list of answers:
 
 `agree` is true, false, or null when there are fewer than two places.
 
-Then, from the root of the target repository, run `python ../../scripts/scan.py --merge-reading .serpette/reading.json`. It refuses if any question has no answer or any place points at a file or line that does not exist; fix those and run it again. If it prints `leads_no_answer_covers`, read those files once more: they are duplicated or change together, and no answer of yours mentions both. Add an answer if they share a rule; leave them if they do not. It adds your findings to `.serpette/signals.json` with stable ids. Report the line it prints.
+Then, from the root of the target repository, run `python ../serpette-run/scripts/scan.py --merge-reading .serpette/reading.json`. It refuses if any question has no answer or any place points at a file or line that does not exist; fix those and run it again. If it prints `leads_no_answer_covers`, read those files once more: they are duplicated or change together, and no answer of yours mentions both. Add an answer if they share a rule; leave them if they do not. It adds your findings to `.serpette/signals.json` with stable ids. Report the line it prints.

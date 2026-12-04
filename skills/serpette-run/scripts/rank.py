@@ -141,6 +141,8 @@ def main():
     parser.add_argument("--check", metavar="FILE")
     parser.add_argument("--reasons", action="store_true", help="print the reasons a candidate may be passed over")
     args = parser.parse_args()
+    if not args.reasons and not Path(".serpette/signals.json").exists():
+        sys.exit("no .serpette/signals.json here: run this from the root of the target repository, after scan.py")
     if args.reasons:
         print(json.dumps(SKIP_REASONS, indent=1))
     elif args.check:

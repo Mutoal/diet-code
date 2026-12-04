@@ -22,7 +22,7 @@ from collections import Counter, defaultdict
 from itertools import combinations
 from pathlib import Path
 
-from serpette_config import load_config
+from serpette_config import ignored, load_config
 
 HERE = Path(__file__).parent
 STATE = Path(".serpette")
@@ -50,7 +50,8 @@ def signal(kind, locations, evidence, source, subject=""):
 
 
 def tracked():
-    return [Path(p) for p in run(["git", "ls-files"]).stdout.splitlines() if not p.startswith(".serpette/")]
+    config = load_config()
+    return [Path(p) for p in run(["git", "ls-files"]).stdout.splitlines() if not ignored(p, config)]
 
 
 def read(path):
@@ -123,7 +124,10 @@ def vulture(files):
 def jscpd():
     with tempfile.TemporaryDirectory() as tmp:
         result = run(["npx", "--yes", "jscpd", "--reporters", "json", "--output", tmp, "--min-lines", "5",
-                      "--min-tokens", "40", "--ignore", "**/.serpette/**,**/node_modules/**", "--silent", "."])
+                      "--min-tokens", "40", "--ignore",
+                      ",".join(["**/node_modules/**"] + ["**/" + e + ("**" if e.endswith("/") else "")
+                                                         for e in load_config()["ignore_paths"]]),
+                      "--silent", "."])
         report = Path(tmp) / "jscpd-report.json"
         if result is None or not report.exists():
             return [signal("tooling", [], "jscpd could not run; block-level duplication not checked", "jscpd")]

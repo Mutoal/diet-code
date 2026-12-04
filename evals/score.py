@@ -22,7 +22,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 import cpg_analytics as spec  # noqa: E402
 
-SCRIPTS = Path(__file__).parent.parent / "scripts"
+SCRIPTS = Path(__file__).parent.parent / "skills" / "serpette-run" / "scripts"
 
 
 BUGS = [f for f in spec.FINDINGS if f.get("bug")]  # reported if noticed; never counted as a miss

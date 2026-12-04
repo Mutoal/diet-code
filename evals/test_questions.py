@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "questions.py"
+SCRIPT = Path(__file__).resolve().parent.parent / "skills" / "serpette-run" / "scripts" / "questions.py"
 ISSUE = "---\nid: {id}\ntitle: t\nlabels: [serpette:confirmed, serpette:needs-human]\nstate: open\nparent:\n---\n\nBody\n"
 
 

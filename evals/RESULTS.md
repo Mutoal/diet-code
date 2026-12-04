@@ -278,3 +278,31 @@ What still varies or is wrong:
 - **Record keeping on the local platform differs.** Branch names (`serpette/001-fast-backend-code` against `serpette/fast-backend-code`), the docs branch name, the `verified` label on split-off issues, and whether pull and review files were written all differ between runs.
 - **Split-off parts differ.** The behaviour-keeping part of net revenue and sell-through was tests only in one run and a small helper in the others.
 - Five to seven questions were left for a person per run; nothing answered them, so that loop was not exercised here.
+
+## 2026-12-03, late: installing with the skills CLI
+
+`npx skills add Mutoal/serpette` copied the nine `SKILL.md` files and nothing else, so every skill pointed at scripts and references that were not there. The shared `scripts/` and `references/` folders now live inside the orchestrator skill, `skills/serpette-run/`, and the other skills reach them as `../serpette-run/...`. `evals/test_paths.py` checks every such path.
+
+One scan-only run in a test repo with only the skills-CLI install (no plugin loaded): the skill found the scripts through the new paths and the scan named 19 of 19 findings, for $0.38. A full run through this route, and a full run through the plugin since the move, have not been done.
+
+## 2026-12-03, late: one full run through each install route
+
+After moving the scripts and references into `skills/serpette-run/` (commit `4e711fa`). One run each, so these show that each route works, not its spread.
+
+| | Plugin | Skills CLI install, no plugin |
+| --- | --- | --- |
+| Scan found | 19 of 19 | 19 of 19 |
+| Investigated | pack sizes, net revenue, sell-through | the same three |
+| Net production lines removed | 54 | 59 |
+| Traps intact | 4 of 4 | 4 of 4 |
+| Tests | pass on every branch | pass on every branch |
+| Books balance | yes | yes |
+| Sub-agents | the plugin's eight, tool-limited | 31 general sub-agents, each loading its phase's skill |
+| Models followed the run plan | yes | yes |
+| Cost | $4.85 | $7.42 |
+| Minutes | 26 | 21 |
+
+- Every script call in both runs used the new `serpette-run/scripts` path. The one script error was a triager running `rank.py` from the wrong folder; the script now says so plainly.
+- The fast-lane verifier ran on Sonnet in the plugin run as configured. Opus fell from about $3.10 to $2.57 of the run, and the total stayed within the earlier range.
+- The bugs list was empty in the plugin run. In the skills-CLI run it had six lines, three of them findings again (API types, the fetch pattern, the stale doc), which suggests the wording reaches the plugin's agents and not general ones. One line was a real bug in serpette itself (`questions.py` added a second "Neither" option), now fixed.
+- With the skills committed inside the target repo, the scan produced 72 signals, 43 of them about serpette's own files. The scan now leaves out agent tooling folders (`ignore_paths`); the same repo gives the usual 30.
