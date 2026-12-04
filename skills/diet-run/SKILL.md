@@ -38,9 +38,9 @@ Do not start new execute work when any of these is true. Scan, triage and invest
 
 Say so at the top of your summary. A defect passed downstream costs more than a paused run, and a refactor on top of failing tests cannot be verified.
 
-## 4. Update the index
+## 4. Run the mechanical scan
 
-Run `python ../../scripts/build_index.py`. It re-parses only files whose content changed, so the scan can compare new code against the whole codebase cheaply.
+Run `python ../../scripts/scan.py`, with `--full` on a full run. It runs every mechanical check in a fixed order (duplicate code, unused code and dependencies, dead dbt models, stale doc references, hotspots, co-change), updates the codebase index, and writes `.diet-code/signals.json`. No model is involved, so this half of the scan is the same on every run and cannot be skipped or done differently.
 
 ## 5. Dispatch phases as separate sub-agents
 
@@ -50,7 +50,7 @@ Separation is what makes the result trustworthy: nobody grades their own work. G
 
 | Phase | Receives |
 | --- | --- |
-| scan | run type, changed files |
+| scan (the reading pass) | run type, changed files |
 | triage | signals file, findings ledger |
 | investigate | one hypothesis issue |
 | plan | one confirmed issue |

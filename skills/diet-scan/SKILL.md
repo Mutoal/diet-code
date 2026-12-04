@@ -1,37 +1,44 @@
 ---
 name: diet-scan
-description: Collects cheap, objective signals of code bloat in a repository (duplication, dead code, hotspots, temporal coupling, doc drift) without judging them. Use as the first phase of a diet-code run or whenever someone wants a quick bloat scan of a codebase.
+description: Reads a codebase for knowledge that is defined in more than one place (units, metrics, calendar rules, validation, data shapes), thin layers and near copies, after the mechanical scan script has run. Use as the scan phase of a diet-code run, or when someone wants to find business rules duplicated across front end, back end and data models.
 ---
 
 # diet-scan
 
-Gather signals. Do not decide what is a problem yet; that is triage's job. Keeping detection separate from judgement keeps this phase cheap and its output reproducible.
+The scan has two parts, and you do the second.
 
-## Scope
+1. **Mechanical checks** are done by `scripts/scan.py` before you start: duplicate code, unused code and dependencies, dead dbt models, stale doc references, hotspots and files that change together. No model is involved, so they come out the same every time. Do not redo them or second-guess them.
+2. **The reading pass** is yours: finding the same piece of knowledge written in more than one place. No tool can do this, because the copies share a meaning and not a text: a pack-size table in Python, a CASE statement in SQL and a constant in TypeScript.
 
-- Incremental run: the files in `.diet-code/changed_files.txt`, compared against the codebase index so new code that repeats old code is still caught.
-- Full run: the whole repository.
+## Method
 
-## Signals to collect
+Run `python ../../scripts/scan.py --questions` (path relative to this skill) and answer every question, in the order given. The questions are fixed so that two scans of the same code look for the same things.
 
-Prefer existing tools and scripts over reading code yourself.
+For each question:
 
-| Signal | What it means | How |
-| --- | --- | --- |
-| Duplication | The same knowledge in two places | `python ../../scripts/build_index.py --query` (add `--all` on a full run): exact, near and same-name matches against the whole codebase. A duplicate detector such as jscpd adds block-level matches |
-| Dead code | Never called, never run | Unused-export tools for the language (e.g. knip, vulture) |
-| Unused dependencies | Installed, never imported | `python ../../scripts/unused_deps.py` |
-| Hotspots | Complex and frequently changed | git log churn x size/complexity (Tornhill) |
-| Temporal coupling | Files that always change together | git log co-change analysis |
-| Competing patterns | Two ways of doing one thing | Compare against `.diet-code/patterns.md` |
-| Doc drift | Docs describe code that changed or no longer exists | Compare doc references to current symbols |
+- Search every part of the system: each top-level folder and each language, not only where you first find something. `.diet-code/signals.json` has leads: files in different parts that change together, and hotspots.
+- Give one answer per concept. A question can have several: two metrics are two answers.
+- List every place the concept is defined or computed, as `path:line`.
+- Decide whether the definitions agree. If they differ, find an input where they give different results, and run them if you can. That input is the evidence.
+- If the concept is defined once, or the question does not apply to this codebase, still answer, with one place or none. "Checked, defined once" is a result.
 
-Load `../../references/lenses/cross-boundary.md` on every run: duplication between parts of the system (front end and back end, code and SQL) is the most common kind and no single-stack tool sees it. Then pick the lens in `../../references/lenses/` that matches the repo (front end, back end, data) for stack-specific signals.
+On an incremental run, answer for the concepts the changed files define or use, and still list every place across the whole codebase.
 
-If a tool is not installed, try running it without installing (`npx --yes <tool>`, `pipx run <tool>`). If that fails, fall back to search, and add a `tooling` signal naming the tool so the reader knows that evidence is weaker.
+If a lens in `../../references/lenses/` matches the repo (front end, back end, data), read it for where such knowledge tends to hide in that stack.
+
+Record what is there. Do not decide whether a duplicate is a problem, deliberate or worth fixing, even when a decision record says it is intended. Later phases judge; a scan that filters gives a different answer every time.
 
 ## Output
 
-A JSON list written to `.diet-code/signals.json`: each item has `kind`, `locations`, `evidence` (raw tool output or numbers) and `source` (which tool). No opinions, no fixes.
+Write `.diet-code/reading.json`, a list of answers:
 
-Work through the table row by row, then through each lens, and write something for every one: the signals found, or one record with empty `locations` and `evidence: "checked, none found"`. Sort the list by `kind`, then by first location. A fixed checklist and a fixed order are what make two scans of the same code come out the same.
+```json
+{"question": "units", "concept": "units per case by pack code",
+ "places": ["backend/app/units.py:3", "frontend/src/utils/units.ts:2"],
+ "agree": false,
+ "evidence": "the TypeScript copy has no TRAY12; unknown codes fall back to 24 there and raise an error in Python"}
+```
+
+`agree` is true, false, or null when there are fewer than two places.
+
+Then run `python ../../scripts/scan.py --merge-reading .diet-code/reading.json`. It refuses if any question has no answer; add what is missing and run it again. It adds your findings to `.diet-code/signals.json` with stable ids. Report the line it prints.

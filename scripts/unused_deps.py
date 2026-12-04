@@ -34,7 +34,7 @@ def sources_under(folder, files, suffixes):
 
 
 def signal(manifest, name, count, note=""):
-    return {"kind": "unused-dependency", "locations": [str(manifest)],
+    return {"kind": "unused-dependency", "locations": [str(manifest)], "subject": name,
             "evidence": f"{name}: no import found in {count} source files{note}", "source": "unused_deps.py"}
 
 

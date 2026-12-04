@@ -37,3 +37,23 @@ The changes in the last column have not been measured yet. The next three runs w
 ### Cost per line
 
 Where anything was removed: about $0.05 to $0.07 per net production line, on a repo of about 1,200 lines. This is a first data point from a tiny repo, not a basis for pricing.
+
+## 2026-12-03, later: the scan split in two
+
+The four full runs showed two different scans from one skill: Sonnet read the code and ran no tools, Haiku ran the tools and read little. The skill said what to collect and left the method open. The scan is now `scripts/scan.py` (every mechanical check, no model) followed by a reading pass that answers ten fixed questions, which a script refuses to accept until every question has an answer.
+
+Five scan-only runs on identical copies of the repo, three on Sonnet and two on Haiku:
+
+| | Before (4 full runs) | After (5 scan runs) |
+| --- | --- | --- |
+| Planted problems named by the scan | 11 to 15 of 16 | 16 of 16 in every run |
+| Mechanical signals | Depended on whether the model ran the tools | The same 30 signals, byte for byte, in every run |
+| Method, Sonnet against Haiku | Two different methods | The same: 9 to 13 steps, all ten questions answered, 25 to 29 answers |
+| Week number, UPC rule, API types, fetch pattern | Each missed in at least one run | Found in all five, with the same facts |
+| Cost of the reading pass | not separable | about $0.30 on Sonnet, about $0.04 on Haiku |
+
+What still varies: how finely a question is answered (one to six answers each) and what a concept is called, so the ids of reading signals differ from run to run. Mechanical signal ids are stable.
+
+All five runs also reported things that were not planted and are true of the fixture: sell-through is a ratio of sums in the API and the warehouse but an average of weekly rates in both dashboard cards; Python rounds half to even where TypeScript rounds half up; the TypeScript order form accepts negative cases that Python rejects. These should join the answer key.
+
+Limits: this measured the scan alone. The full pipeline has not been rerun with it, and five runs is a small sample.

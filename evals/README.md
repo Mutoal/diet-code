@@ -40,7 +40,7 @@ Findings outside the answer key are not penalised: the key lists what was plante
 
 ## Baseline
 
-With no agent and no outside tools, `scripts/build_index.py` alone names 2 of the 16 problems on a full run (the order-form duplicate as an exact match, and the pass-through service by its repeated function names). It also flags the three retailer adapters as same-name matches, which is the first trap. Everything else needs the scan's other tools, the lenses and the agents' judgement, which is what the eval is there to measure.
+With no agent, `scripts/scan.py --full` names 12 of the 16 problems in a few seconds: the dead code, the dead dbt model, the unused dependencies, the stale docs, the pack-size co-change and the repeated blocks. Run twice, it writes the same file byte for byte. It also flags the three retailer adapters as same-name matches, which is the first trap. The four it cannot see are ones where the copies share a meaning and not a text (week numbers, UPC validation, API types, the fetch pattern), and it sees net revenue only as a repeated SQL block, not as formulas that disagree. Those are what the reading pass is for.
 
 ## Measure the spread, not one run
 

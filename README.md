@@ -12,7 +12,8 @@ diet-code is a set of skills that runs on a schedule (daily is the default) and 
 
 ```
 diet-run (orchestrator)
-  -> diet-scan         cheap signals, no judgement (scripts first)
+  -> scan.py           every mechanical check, no model, same result every run
+  -> diet-scan         reading pass: the same knowledge defined in several places
   -> diet-triage       signals become named hypotheses, ranked by value
   -> diet-investigate  confirm or reject each hypothesis (Chesterton's fence)
   -> diet-plan         Mikado graph of safe steps, characterisation tests first

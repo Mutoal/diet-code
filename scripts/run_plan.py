@@ -10,7 +10,7 @@ import json
 from diet_config import load_config
 
 PHASES = [
-    ("scan", "diet-scanner", "once"),
+    ("scan", "diet-scanner", "once, after scripts/scan.py has run: the reading pass"),
     ("triage", "diet-triager", "once"),
     ("investigate", "diet-investigator", "once per hypothesis; these may run in parallel"),
     ("plan", "diet-planner", "once per confirmed finding, one at a time"),
