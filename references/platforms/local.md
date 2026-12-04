@@ -13,6 +13,7 @@ Everything lives under `.diet-code/` in the target repo. Keep that folder out of
 | Change label | Edit the `labels` line |
 | Close | Set `state: closed` and say why in a comment |
 | Open PR | Commit on a branch `diet/<NNN>-<slug>` cut from the base branch, then write `.diet-code/pulls/<NNN>.md` |
+| Questions for a person | `.diet-code/questions.md`, written by `scripts/questions.py` (see `../questions.md`). A person answers by editing the file |
 | Review | Write `.diet-code/reviews/<NNN>.md`: pass or fail per check, then `approved` or `changes requested` |
 
 Phases without editing tools (the verifier) make these changes with a shell command that writes the one file or rewrites the one line, never with a broader edit.

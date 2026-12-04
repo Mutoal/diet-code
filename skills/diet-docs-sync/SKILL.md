@@ -12,6 +12,7 @@ Docs are the memory that survives between agent sessions. If they are wrong, the
 - Update docs that mention symbols the run changed or removed. Delete docs for code that no longer exists rather than leaving them.
 - Keep one ubiquitous language: the same domain term in code, docs and issues.
 - Update `.diet-code/patterns.md` when a run settles on "the one way we do X here".
+- Run `python ../../scripts/questions.py records` first. It writes a decision record for each question a person has answered (see `../../references/questions.md`). Commit those files as written: the `Answers:` line in each is what stops the question being asked again.
 - Turn each `## Proposed decision record` left in this run's issues into a short file in `docs/decisions/`, numbered after the last existing one.
 - Commit your changes on a branch of your own cut from the base branch, never on a finding's branch, and leave it for a person to merge.
 

@@ -13,7 +13,7 @@ PHASES = [
     ("scan", "diet-scanner", "once, after scripts/scan.py has run: the reading pass"),
     ("triage", "diet-triager", "once"),
     ("investigate", "diet-investigator", "once per hypothesis; these may run in parallel"),
-    ("plan", "diet-planner", "once per confirmed finding, one at a time"),
+    ("plan", "diet-planner", "once per confirmed finding and once per finding that questions.py status marks replan, one at a time"),
     ("specify", "diet-specifier", "once per planned issue that is not labelled diet:needs-human"),
     ("execute", "diet-implementer", "once per specified issue"),
     ("verify", "diet-verifier", "once per pull request, always a fresh agent"),

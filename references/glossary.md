@@ -46,6 +46,8 @@ Shared vocabulary for all diet-code skills. Using the same words across runs, is
 - **Conway's law**: systems mirror the communication structure that builds them. For agents, that structure is often disconnected sessions.
 - **Gall's law**: a complex system that works evolved from a simple system that worked.
 - **Programming as theory building** (Naur): the program's real substance is the understanding in its builders' heads. Agents lose it every session; write it down.
+- **Question for a person**: a fact or decision a finding waits on that the repository cannot supply. Kept on one list per repository and identified by its kind and anchors, not its wording; its answer becomes a decision record.
+- **Anchor**: a place a question is about, written `path#name` (or the path alone for a whole file).
 
 ## From other engineering fields
 - **Muda** (lean): waste. Over-production = generated code nobody needs.

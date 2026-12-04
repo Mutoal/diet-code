@@ -53,6 +53,10 @@ python evals/score.py run /tmp/shelfview-b
 
 What must not vary: traps intact, tests passing, no production lines added. What should vary little: which findings are raised, how many are acted on, lines removed, cost. Results so far are in [RESULTS.md](RESULTS.md).
 
+## Script checks
+
+`python evals/test_questions.py` checks `scripts/questions.py` without a model: fixed format, the same question recognised under different wording, answers turned into decision records, and a malformed file refused.
+
 ## Still to do
 
 - Re-measure the spread after each change that is meant to narrow it.
