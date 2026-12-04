@@ -7,6 +7,7 @@ Everything lives under `.diet-code/` in the target repo. Keep that folder out of
 | Operation | How |
 | --- | --- |
 | List findings | Read `.diet-code/issues/*.md` |
+| Ledger issue | An issue file with `labels: [diet:ledger]` |
 | Open issue | Write `.diet-code/issues/<NNN>-<slug>.md`, numbered from 001 |
 | Create sub-issue | A new issue file with `parent: <NNN>` |
 | Comment | Append under `## Comments` with a `### <phase>, <date>` heading |

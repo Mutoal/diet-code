@@ -165,3 +165,20 @@ The fixture is about 1,200 lines. Both models read the source files in a handful
 `scripts/reading_check.py` compares `reading.json` with what can be verified: places that do not resolve, mechanical leads (files in different parts that change together, code duplicated across two files) that no answer lists two files of, and questions answered with no place. On these 22 runs it flagged the 5 bad places in 4 Haiku runs, and in 4 runs (3 Sonnet, 1 Haiku) a lead that was half covered: the service layer listed without the repository it forwards to. No run missed a concept, so its power to catch a real miss is untested. It is not yet called by the scan; a rising count of uncovered leads from one run to the next would be the sign that the reading pass has started to miss things.
 
 Limits: scan alone, one small fixture, the answer key as it stood before sell-through, rounding and negative cases were added. The comparison of evidence was read by one reviewer, not scored by a script.
+## 2026-12-03, later still: every signal accounted for
+
+In two of the four full runs the scan recorded the UPC rule and triage dropped it without a trace. Triage now writes one line per signal in `.diet-code/dispositions.txt` (`issue <N>`, `ledger` or `discard <reason>`) and `scripts/scan.py --account` refuses, naming the ids, until each signal has exactly one.
+
+Reading-signal ids used to hash the concept's wording. They now hash the question and the top-level definition the first listed place sits in. Re-merging the five scan-only runs:
+
+| Reading signals (24 to 29 per run) | Before | After |
+| --- | --- | --- |
+| Distinct ids over the five runs | 125 | 53 |
+| Ids shared by all five runs | 0 | 11 |
+| Ids shared by at least four | 0 | 15 |
+
+The 30 mechanical ids are unchanged. What stays unstable: runs split concepts differently (week number and week start as one answer or two) and sometimes list a different place first. The check does not depend on this, since it compares ids within one run.
+
+Three triage-only runs on Sonnet (signals from scs1, scs2 and sch2; 55 to 59 signals): all three ended balanced. One was refused once (three signals marked `ledger` that the ledger issue did not name), fixed it and passed. The UPC signal went to the ledger issue in all three. Discards ranged from 8 to 16. About $0.28 per triage run.
+
+Limits: triage alone, three runs, local platform. On GitHub and GitLab the script checks the dispositions file only; it cannot see whether the issue names the signal.
