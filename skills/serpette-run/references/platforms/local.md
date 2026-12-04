@@ -2,7 +2,7 @@
 
 For repositories with no issue tracker, for dry runs, and for evals. Nothing leaves the machine: no issues, pull requests or pushes are created anywhere. Do not call `gh` or `glab` on this platform.
 
-Everything lives under `.serpette/` in the target repo. Keep that folder out of commits (add `.serpette/` to `.git/info/exclude` if it is not already ignored), so the ledger stays visible whichever branch is checked out.
+Everything lives under `.serpette/` in the target repo. Keep that folder out of commits, so the ledger stays visible whichever branch is checked out; `scripts/change_budget.py` adds it to `.git/info/exclude` on every platform, leaving only `config.yaml` for the team to commit.
 
 | Operation | How |
 | --- | --- |

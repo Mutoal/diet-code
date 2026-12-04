@@ -15,9 +15,9 @@ Software that is used keeps growing in complexity unless someone works to reduce
 
 ## 1. Decide the run type (no model judgement needed)
 
-Run `python scripts/change_budget.py`. It reads `.serpette/state.json` and `.serpette/config.yaml` and prints one of:
+Run `python scripts/run_state.py restore`, then `python scripts/change_budget.py`. The first fetches the state the last run saved, because an agent in the cloud starts from a fresh checkout and would otherwise take every run for a first run. Saved state replaces the file on disk; with nothing saved, the file on disk is used. Never commit anything under `.serpette/` but `config.yaml`, even when told to commit your work before ending: those are this pass's working files, the script keeps them out of `git status`, and on the base branch they would ride along in every pull request. The second reads `.serpette/state.json` and `.serpette/config.yaml` and prints one of:
 
-- `skip`: changes since the last run are under the threshold. The script records them as carried over. Stop here, unless `python scripts/questions.py status` gives a finding the action `close` or `replan`: a person's answer is worth a run even when the code has not moved. In that case do step 2 and step 3, then only plan and the later phases for those findings, and docs-sync. Otherwise stopping costs nothing, which is the point.
+- `skip`: changes since the last run are under the threshold. The script records them as carried over. Stop here, unless `python scripts/questions.py status` gives a finding the action `close` or `replan`: a person's answer is worth a run even when the code has not moved. In that case do step 2 and step 3, then only plan and the later phases for those findings, and docs-sync. Otherwise run `python scripts/run_state.py save`, since the lines carried over are part of the state, and stop. Stopping costs nothing, which is the point.
 - `backlog`: a quiet day too, but earlier findings are waiting and `quiet_day_backlog` allows working some of them. Leave out step 4 (the scan and the fast lane) and the scan and triage phases, and do the rest.
 - `incremental`: run the pipeline on the changed files only.
 - `full`: first run, a full run is due, or the user asked for one (`--full`).
@@ -26,7 +26,7 @@ Run `python scripts/change_budget.py`. It reads `.serpette/state.json` and `.ser
 
 Read what earlier sessions left so you do not start from zero:
 
-- Issues with `serpette:` labels on the tracker, open and closed: the findings ledger (see `references/platforms/`). On the local platform run `python scripts/backlog.py` instead of reading the files: it closes findings whose branch a person has merged and prints what is blocked, waiting for a person, waiting for a merge, part-way, rejected and queued. Yesterday's findings are only memory if every run sorts them the same way.
+- Issues with `serpette:` labels on the tracker, open and closed: the findings ledger. Run `python scripts/backlog.py` instead of reading them yourself: it closes findings whose branch a person has merged and prints what is blocked, waiting for a person, waiting for a merge, declined, part-way, rejected and queued. Yesterday's findings are only memory if every run sorts them the same way. It reads the local tracker and GitHub. If it refuses because the platform is not one of those, do what that platform's file in `references/platforms/` says; if it refuses for any other reason, stop and report its message, and do not sort the issues by hand.
 - `docs/decisions/` (architecture decision records) if present.
 - `.serpette/patterns.md`: the canonical way this repo does things.
 - Answers from people: run `python scripts/questions.py status` and carry out the action it gives for each waiting finding (`close`, `replan` or `wait`), as set out in `references/questions.md`. An answer is the one thing a person has told this pass directly, so act on it before looking for anything new.
@@ -50,7 +50,7 @@ Then run `python scripts/fast_lane.py`. It picks, by fixed rules, the removals t
 
 Run `python scripts/run_plan.py --run-type <type>`. It prints the settings and the ordered phases, each with its agent and model. Follow that output exactly: same order, the model it names for each agent, and no phase skipped unless its `when` says so. Docs-sync runs last on every run that got past triage, even when nothing was executed. The plan comes from a script so that two runs with the same config are set up the same way.
 
-On the local platform, once triage has finished (straight away on a backlog run), run `python scripts/backlog.py take --run-type <type>`. Its `work` list is the whole of this run's work from investigate onward: those issues, each starting at the phase it names, plus any issue the planner splits off from one of them, and no others. It fills the run's slots with findings an earlier run left part-way, then this run's new hypotheses, then the ledger queue from the top, which it turns into hypothesis issues itself. A finding that already has a branch waiting for a merge is finished as far as a run is concerned: do not reopen it, redo it or build on its branch. If `work` is empty, say why (the output's `stopped`) and go to docs-sync.
+Once triage has finished (straight away on a backlog run), run `python scripts/backlog.py take --run-type <type>`. Its `work` list is the whole of this run's work from investigate onward: those issues, each starting at the phase it names, plus any issue the planner splits off from one of them, and no others. It fills the run's slots with findings an earlier run left part-way, then this run's new hypotheses, then the ledger queue from the top, which it turns into hypothesis issues itself. A finding that already has a branch waiting for a merge is finished as far as a run is concerned: do not reopen it, redo it or build on its branch. The same goes for one whose pull request a person closed without merging (`declined`): that was a person's answer. If `work` is empty, say why (the output's `stopped`) and go to docs-sync.
 
 Separation is what makes the result trustworthy: nobody grades their own work. Give each agent only these inputs:
 
@@ -85,7 +85,7 @@ If verification fails: label the issue `serpette:blocked`, stop dispatching exec
 
 ## 7. Record the run
 
-`python scripts/change_budget.py --record backlog|incremental|full`. Make sure rejected hypotheses are closed with their reason so the next run does not re-flag them.
+`python scripts/change_budget.py --record backlog|incremental|full`, then `python scripts/run_state.py save`. If the save fails, say so in the summary with its message: the run stands, but the next one will not know about it. Make sure rejected hypotheses are closed with their reason so the next run does not re-flag them.
 
 ## Output
 

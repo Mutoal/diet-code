@@ -27,6 +27,8 @@ class QuestionsTest(unittest.TestCase):
             (self.repo / path).write_text(text)
         for command in (["git", "init", "-q"], ["git", "add", "."], ["git", "commit", "-qm", "init"]):
             subprocess.run(command, cwd=self.repo, env=env, check=True)
+        (self.repo / ".serpette").mkdir()
+        (self.repo / ".serpette/config.yaml").write_text("platform: local\n")
         for number in ("003", "004"):
             (self.repo / ".serpette/issues").mkdir(parents=True, exist_ok=True)
             (self.repo / f".serpette/issues/{number}-x.md").write_text(ISSUE.format(id=number))

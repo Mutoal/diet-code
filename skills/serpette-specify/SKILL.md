@@ -21,7 +21,7 @@ Each acceptance criterion names the evidence it comes from (the signal and the c
 
 ## Tickets
 
-Create the parent issue and one sub-issue per Mikado step (see `../serpette-run/references/platforms/` for the commands). Label the parent `serpette:specified`.
+Create the parent issue and one sub-issue per Mikado step (see `../serpette-run/references/platforms/` for the commands). Label the parent `serpette:specified`. Write each sub-issue exactly as the platform file says (on GitHub, a first line and a label): later runs find a step by those and by nothing else, so a step written another way is never closed.
 
 ## Fast-lane groups
 

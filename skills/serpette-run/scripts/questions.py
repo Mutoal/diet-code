@@ -10,6 +10,9 @@ fixed parts and the test for "the same question" do not vary from run to run.
   records  write a decision record in docs/decisions/ for each answer that has none
   pull     take answers from another copy of the file (the tracker issue) and its comments
 
+On `platform: github`, `status` and `pull` read the questions issue and the findings waiting for a
+person through the gh CLI themselves, so an answer is seen on every run without a step to forget.
+
 Two questions are the same when they have the same kind and share an anchor
 (`path` or `path#name`). Wording plays no part. Run from the target repo root.
 """
@@ -21,6 +24,9 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+
+from serpette_config import load_config
+from tracker import GitHub, TrackerError
 
 FILE = Path(".serpette/questions.md")
 DECISIONS = Path("docs/decisions")
@@ -209,7 +215,18 @@ def needs_human(arg):
     return found
 
 
+def on_github():
+    return GitHub() if load_config()["platform"] == "github" else None
+
+
 def cmd_status(args):
+    where = on_github() if args.needs_human is None else None  # given by hand: the caller has pulled already
+    if where:
+        published = where.questions()
+        if published:
+            take(parse(published[0]), "\n".join(published[1]).splitlines())
+        args.needs_human = ",".join(i["id"] for i in where.issues()
+                                    if i["state"] == "open" and "serpette:needs-human" in i["labels"])
     questions = load()
     known = {q["id"] for q in questions}
     out = {"file": str(FILE), "open": [], "unclear": [], "answered": [], "findings": [], "needs_human_without_question": []}
@@ -328,9 +345,8 @@ def cmd_records(args):
     print(json.dumps({"written": written}, indent=2))
 
 
-def cmd_pull(args):
+def take(theirs, comment_lines):
     """Answers given on the tracker win over an unanswered local copy; nothing answered is overwritten."""
-    theirs = parse(Path(args.body).read_text()) if args.body else []
     questions = load()
     mine = {q["id"]: q for q in questions}
     taken = []
@@ -341,7 +357,7 @@ def cmd_pull(args):
         elif state(mine[q["id"]]) != "answered" and state(q) != "open":
             mine[q["id"]]["options"], mine[q["id"]]["text"] = q["options"], q["text"]
             taken.append(q["id"])
-    for line in Path(args.comments).read_text().splitlines() if args.comments else []:
+    for line in comment_lines:
         match = COMMENT.match(line)
         q = mine.get(match.group(1)) if match else None
         if not q or state(q) == "answered":
@@ -353,7 +369,18 @@ def cmd_pull(args):
         q["text"] = "" if letters else reply
         taken.append(q["id"])
     save(questions)
-    print(json.dumps({"answers_taken": sorted(set(taken)), "questions": len(questions)}, indent=2))
+    return {"answers_taken": sorted(set(taken)), "questions": len(questions)}
+
+
+def cmd_pull(args):
+    where = on_github() if not (args.body or args.comments) else None
+    if where:
+        body, comments = where.questions() or ("", [])
+        theirs, lines = parse(body), "\n".join(comments).splitlines()
+    else:
+        theirs = parse(Path(args.body).read_text()) if args.body else []
+        lines = Path(args.comments).read_text().splitlines() if args.comments else []
+    print(json.dumps(take(theirs, lines), indent=2))
 
 
 def main():
@@ -362,7 +389,7 @@ def main():
     sub = parser.add_subparsers(dest="command", required=True)
     p = sub.add_parser("status")
     p.add_argument("--needs-human", help="comma-separated open findings labelled serpette:needs-human; "
-                                         "read from .serpette/issues/ when left out")
+                                         "read from the tracker when left out")
     p = sub.add_parser("add")
     p.add_argument("--kind", required=True, choices=list(KINDS))
     p.add_argument("--about", required=True, action="append", help="path or path#name; repeat for each place")
@@ -377,7 +404,7 @@ def main():
     p = sub.add_parser("records")
     p.add_argument("--date", default=today)
     p = sub.add_parser("pull")
-    p.add_argument("--body", help="file holding the body of the questions issue")
+    p.add_argument("--body", help="file holding the body of the questions issue; on github, read from the issue when left out")
     p.add_argument("--comments", help="file holding the text of its comments")
     args = parser.parse_args()
     try:
@@ -385,6 +412,8 @@ def main():
     except Malformed as problem:
         print(f"refused: {FILE} is malformed; nothing was changed.\n{problem}", file=sys.stderr)
         sys.exit(2)
+    except TrackerError as problem:  # answers that cannot be read are not the same as no answers
+        sys.exit(f"questions.py: {problem}")
 
 
 if __name__ == "__main__":

@@ -11,7 +11,6 @@ max_deep_dives: 3
 
 # Quiet days (changes under the threshold): how many earlier findings to work on from the ledger.
 # 0 keeps a quiet day free: nothing runs, and the ledger waits for the next incremental or full run.
-# Local platform only for now.
 quiet_day_backlog: 0
 
 # Stop taking new work while this many serpette/ branches are waiting for a person to merge.

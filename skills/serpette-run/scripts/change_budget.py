@@ -15,7 +15,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-from serpette_config import load_config
+from serpette_config import ignored, load_config
+from tracker import TrackerError, Unsupported, tracker
 
 STATE_DIR = Path(".serpette")
 STATE = STATE_DIR / "state.json"
@@ -25,29 +26,35 @@ def git(*args, check=True):
     return subprocess.run(["git", *args], check=check, capture_output=True, text=True)
 
 
+def keep_working_files_out_of_commits():
+    """serpette's working files are not the team's code. Committed to the base branch they reach
+    every pull request; only the config is the team's to commit."""
+    exclude = Path(git("rev-parse", "--git-path", "info/exclude").stdout.strip())
+    have = exclude.read_text() if exclude.exists() else ""
+    if not {".serpette/", ".serpette/*"} & {line.strip() for line in have.splitlines()}:
+        exclude.parent.mkdir(parents=True, exist_ok=True)
+        exclude.write_text(have + ("" if have.endswith("\n") or not have else "\n") + ".serpette/*\n!.serpette/config.yaml\n")
+
+
 def own_merged_lines(cfg, since):
-    """Lines that came from serpette/ branches merged since the last run (local platform)."""
-    if cfg["platform"] != "local":
+    """Lines that came from serpette/ branches merged since the last run. A tracker that cannot be
+    read counts as none: one paid run too many is the safe side."""
+    try:
+        return tracker(cfg).own_merged_lines(since)
+    except TrackerError as problem:
+        print(f"own merged lines not left out: {problem}", file=sys.stderr)
         return 0
-    import backlog
-    total = 0
-    for pull in backlog.load("pulls"):
-        branch = pull.get("branch", "")
-        if git("rev-parse", "--verify", "-q", branch, check=False).returncode != 0 \
-                or not backlog.merged(branch, "HEAD") or backlog.merged(branch, since):
-            continue
-        for row in git("diff", "--numstat", f"{since}...{branch}").stdout.splitlines():
-            added, deleted, _ = row.split("\t", 2)
-            total += 0 if added == "-" else int(added) + int(deleted)
-    return total
 
 
 def backlog_waiting(cfg):
     """Close what a person merged, count earlier findings ready to be worked, and say so even on a skip."""
-    if cfg["platform"] != "local":
-        return False
     import backlog
-    available = backlog.survey(write=True)[0]["available"]
+    try:
+        available = backlog.survey(write=True)[0]["available"]
+    except Unsupported:
+        return False
+    except TrackerError as problem:  # a quiet day decided without the tracker would be a guess
+        sys.exit(f"change_budget.py: {problem}")
     print(f"backlog_available={available} quiet_day_backlog={cfg['quiet_day_backlog']}", file=sys.stderr)
     return available > 0 and cfg["quiet_day_backlog"] > 0
 
@@ -60,6 +67,7 @@ def main():
     args = parser.parse_args()
 
     cfg = load_config()
+    keep_working_files_out_of_commits()
     state = json.loads(STATE.read_text()) if STATE.exists() else {}
     head = git("rev-parse", "HEAD").stdout.strip()
     branch = git("rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
@@ -98,7 +106,7 @@ def main():
     changed, total = [], 0
     for row in numstat.splitlines():
         added, deleted, path = row.split("\t", 2)
-        if added == "-":  # binary
+        if added == "-" or ignored(path, cfg):  # binary, or a path the scan leaves out: not work for a run
             continue
         changed.append(path)
         total += int(added) + int(deleted)

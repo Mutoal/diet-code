@@ -306,3 +306,40 @@ After moving the scripts and references into `skills/serpette-run/` (commit `4e7
 - The fast-lane verifier ran on Sonnet in the plugin run as configured. Opus fell from about $3.10 to $2.57 of the run, and the total stayed within the earlier range.
 - The bugs list was empty in the plugin run. In the skills-CLI run it had six lines, three of them findings again (API types, the fetch pattern, the stale doc), which suggests the wording reaches the plugin's agents and not general ones. One line was a real bug in serpette itself (`questions.py` added a second "Neither" option), now fixed.
 - With the skills committed inside the target repo, the scan produced 72 signals, 43 of them about serpette's own files. The scan now leaves out agent tooling folders (`ignore_paths`); the same repo gives the usual 30.
+
+## 2026-12-04: day two on GitHub, by script
+
+`scripts/backlog.py`, the change budget's discount for serpette's own merged branches and `scripts/scan.py --account` stopped at `platform: local`, and the workflow template failed on an import before any model call and kept no state, so every scheduled run would have been a full run. The rules now sit above a tracker (`scripts/tracker.py`) with a local and a GitHub side, and `scripts/run_state.py` keeps the state on its own branch.
+
+No model run and no real GitHub repository: `evals/test_backlog.py` builds one situation on both trackers and holds both to the same assertions (10 shared checks, 11 for what only GitHub has, 7 for saved state), with `gh` replaced by a stand-in.
+
+Decided where GitHub offers something the local tracker lacks: a pull request closed without merging makes its finding `declined`, which no run works on or closes. A pull request merged into a branch other than the base is held the same way. A Mikado step is labelled `serpette:step` and starts with `Part of #N`, because an issue with no `serpette:` label cannot be found by rule; the GitHub sub-issue link is not read.
+
+Limits: the stand-in answers as `gh` 2.83 does for this repository; pagination past 1,000 issues or pull requests, rate limits and permissions are untested. Whether phases write `Part of #N`, `Closes #N` and the step label as the platform file asks is a matter for a model run.
+
+The orchestrator now restores the state before deciding the run type and saves it at the end and after a skip, so a cloud run started any other way than the workflow template keeps its state too. The saved branch also carries a `README.md` a person can read. On `platform: local` both commands do nothing. This changes the orchestrator's text in steps 1 and 7 and no run has measured it: whether the orchestrator calls restore and save every time, and saves after a skip, is the first thing to look at in the next day-two run.
+
+## 2026-12-04: first run on a real GitHub repository
+
+One full run through headless Claude Code with the plugin loaded from the `github-day-two` branch, on a private Python repository of about 3,300 lines whose test suite already failed on the base branch (8 of 47). One run, so nothing here says anything about spread.
+
+| | |
+| --- | --- |
+| Signals | 82 (72 mechanical, 10 from the reading pass) |
+| Issues opened | 3 hypotheses (2 confirmed and waiting for a person, 1 rejected), 2 split-off parts, the ledger, the questions issue |
+| Pull requests | 0: the line was stopped because the suite was red before any change |
+| Cost, minutes | $3.24, 10 |
+
+- The orchestrator ran `run_state.py restore` first and saved at the end; the state branch held `state.json` and the readable page. `backlog.py`, run afterwards against the real tracker, sorted it as expected. Closing merged findings, declined pull requests and the own-merge discount were not exercised: there was no pull request.
+- The agent committed `.serpette/` (16 files, 1,960 lines) to the base branch and pushed, following an instruction of the user's to commit before ending. The change budget then counted those lines and answered `incremental` with no code changed. Fixed: paths in `ignore_paths` are left out of the count, `change_budget.py` keeps `.serpette/` except `config.yaml` out of `git status`, and the orchestrator is told not to commit it. Not re-measured.
+- The fast lane proposed removing `ShopifyAPI`, which is imported as `shopify`. It was held, and the triager rejected it. Not fixed: the unused-dependency check does not know packages whose import name differs from the package name.
+- Two issues kept `serpette:hypothesis` beside `serpette:confirmed`. Not fixed.
+- The planner put two anchors on the wrong question. Not fixed.
+- The cost log recorded $0: it has no prices. Not fixed.
+
+### The day after, same repository
+
+The person answered all five questions by ticking boxes on the questions issue, and the red tests were fixed by hand in a merged pull request (56 changed lines).
+
+- Second run: $0.47, 25 seconds, `skip`. The state was restored from the branch and saved again with the 56 lines carried over, and nothing under `.serpette/` was committed. But it reported "none has been answered": on a skip the orchestrator ran `questions.py status` on the local file and never fetched the issue, which was a separate step in the platform file. Fixed: on GitHub `status` and `pull` read the questions issue, its comments and the findings waiting for a person themselves. Against the same repository `status` then gave `replan` for both findings.
+
