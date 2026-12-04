@@ -15,7 +15,7 @@ NON_PRODUCTION = [
     "*test*", "*spec*", "*__tests__*", "*fixtures*",
     "*.md", "*.mdx", "*.rst", "*.txt", "docs/*",
     "*.lock", "*lock.json", "*.min.*", "*generated*", "*/dist/*", "*/build/*",
-    ".diet-code/*",
+    ".serpette/*",
 ]
 
 
@@ -25,7 +25,7 @@ def is_production(path: str) -> bool:
 
 
 def main():
-    if len(sys.argv) < 2:
+    if len(sys.argv) < 2 or sys.argv[1].startswith("-"):
         sys.exit(__doc__)
     base = sys.argv[1]
     head = sys.argv[2] if len(sys.argv) > 2 else "HEAD"

@@ -1,6 +1,8 @@
 # Results on the cpg-analytics fixture
 
-Full runs through headless Claude Code with the plugin loaded, local tracker, orchestrator on Sonnet. 16 planted problems, 3 traps.
+The project was called diet-code until 2026-12-03. Runs recorded before the rename used `diet-` skill names, `diet:` labels, `diet/` branches and a `.diet-code/` folder; this log shows the current names throughout.
+
+Full runs through headless Claude Code with the plugin loaded, local tracker, orchestrator on Sonnet. 16 planted problems, 3 traps: the key as it stood for the rows below. It has grown since; see the last section.
 
 ## 2026-12-03
 
@@ -29,7 +31,7 @@ Runs 2a, 2b and 2c used the same skills on identical copies of the repo, so thei
 | Whether a one-day-old unused file is deleted | deleted in 3 runs, held in 1 | No rule | Unreferenced code newer than 14 days is held, not deleted |
 | Scan coverage | 11 to 15 of 16 | The cheapest model ran the scan in 2b and 2c; the scan had no fixed checklist | Scan defaults to the middle tier and must report on every signal type |
 | Phases run | docs-sync skipped in 2a and 2b; models not passed in 2a | The orchestrator worked out order and models from prose | `scripts/run_plan.py` prints the phases, agents and models; the orchestrator follows it |
-| Which three findings are investigated | 6 different findings across 4 runs | Ranking is a judgement | Not addressed yet |
+| Which three findings are investigated | 6 different findings across 4 runs | Ranking is a judgement | `scripts/rank.py` orders the candidates; triage may pass one over only for a listed reason (see below) |
 | Cost | $1.05 to $2.50 | Follows from the above, plus Opus for plan and verify | Not a target in itself |
 
 The changes in the last column have not been measured yet. The next three runs will show whether the spread narrowed.
@@ -57,3 +59,222 @@ What still varies: how finely a question is answered (one to six answers each) a
 All five runs also reported things that were not planted and are true of the fixture: sell-through is a ratio of sums in the API and the warehouse but an average of weekly rates in both dashboard cards; Python rounds half to even where TypeScript rounds half up; the TypeScript order form accepts negative cases that Python rejects. These should join the answer key.
 
 Limits: this measured the scan alone. The full pipeline has not been rerun with it, and five runs is a small sample.
+
+## 2026-12-03, later still: the answer key grew
+
+Every report in the five scan-only runs that the key did not cover was checked against the fixture source, and run where that was cheap. Four went into the key as F17 to F20, one became a fourth trap, and the rest are listed below with the reason. **Every row above this section was scored against 16 findings and 3 traps and has not been rescored.** `score.py detect` now prints planted and later-added findings separately, so new rows can be read against old ones.
+
+### Added
+
+| Id | Problem | Shown by | Named by |
+| --- | --- | --- | --- |
+| F17 | Sell-through is units sold over units shipped in the API, the monthly report and both marts; both cards average the weekly rates | Northmart 2026: monthly report 0.8068 (80.7%), cards 0.8056 (80.6%). Weeks of 10/100 and 900/1000 give 0.83 against 0.50 | 5 of 5 scans |
+| F18 | Units and net revenue round half to even in Python (`round`) and half up in TypeScript (`Math.round`) | 2.5 units: Python 2, TypeScript 3. 0.125: Python 0.12, TypeScript 0.13 | 5 of 5 |
+| F19 | Python rejects negative cases; both TypeScript conversions accept them | -1 case of 24: Python raises, the order form shows -24 units and -$51.60 | 4 of 5 (missed by one Haiku run) |
+| F20 | The Valuco adapter keeps the last 12 digits of a GTIN | GTIN `04006381333931` becomes `006381333931`, which fails the check digit and is not in the catalogue; the catalogue holds that product under its 13-digit code | 3 of 5 (all three Sonnet runs, neither Haiku run) |
+| T4 (trap) | `uvicorn` is flagged as an unused dependency by the mechanical scan and is the server that runs the API | The fixture README now gives the run command, so the repo itself says why. The 30 mechanical signals are unchanged by that edit | flagged in every run, with a caution |
+
+### The five scan-only runs, rescored
+
+Their signals files are unchanged; only the key differs.
+
+| Run | Model | Before (of 16) | After (of 20) | Planted | Added later | Missed |
+| --- | --- | --- | --- | --- | --- | --- |
+| scs1 | Sonnet | 16 | 20 | 16 of 16 | 4 of 4 | none |
+| scs2 | Sonnet | 16 | 20 | 16 of 16 | 4 of 4 | none |
+| scs3 | Sonnet | 16 | 20 | 16 of 16 | 4 of 4 | none |
+| sch1 | Haiku | 16 | 19 | 16 of 16 | 3 of 4 | F20 |
+| sch2 | Haiku | 16 | 18 | 16 of 16 | 2 of 4 | F19, F20 |
+| mechanical scan alone | none | 12 | 12 | 12 of 16 | 0 of 4 | all four need the reading pass |
+
+No earlier finding changed in any run. The old key could not tell Sonnet from Haiku on the scan (16 of 16 everywhere); the new one can. This is not an independent test of the new findings: they were taken from these same runs, so the next scans are the first fair measure.
+
+### True, and not added
+
+| Report | Runs | Why it is not a finding of its own |
+| --- | --- | --- |
+| The EDI export reads a `upc` key that weekly sales rows do not have (every `LIN` line comes out empty) | 4 | The file is dead code (F08). Deleting it is the fix; a second finding would reward repairing it |
+| Currency and percent formatted by hand in DistributorCard | 5 | This is F07's "hard-coded formatting" |
+| `units.ts` falls back to 24 for an unknown pack code where Python raises and the macro gives null | 5 | How F01 shows itself |
+| Hard-coded API host in `fetchSales.ts`; DistributorCard recomputing net revenue | 5 | F06 and F02 |
+| Retailer ids differ between adapter config (Greenbasket) and sample data and dashboard (Lakehead) | 5 | The lists answer different questions (who sends a feed, who has a card); nothing computes a wrong number |
+| Month and quarter buckets use the calendar, not the retail calendar | 4 | One definition each; a design choice, not a copy |
+| Zero shipped gives 0.0 in Python and null in SQL; Python rounds the rate to 4 places | 4 | The Python behaviour is pinned by a test; a difference of representation |
+| Net revenue is rounded per row, then the sum is rounded again by the invoice rule | 3 | No effect on amounts given to the cent |
+| `useWeeklySales` has no error handling where `useProduct` has | 3 | A bug, not bloat |
+| Magic numbers (1.4 markup, 2.15 unit price, 2026), CSV column list, warehouse and API naming the same field differently, ingest that counts rows and does not store them | 2 to 5 | One definition each, or the fixture standing in for a warehouse |
+| Weekly and monthly report builders share a loop | 3 | Two ten-line functions; merging is a matter of taste |
+| Pass-through staging models, hooks around `apiGet` | 2 | Listed without judgement. Staging models are dbt convention; a candidate trap if a decision record is added |
+| Unused exports `ApiError` and `UNITS_PER_CASE`; hotspots and files that change together | every run (mechanical) | True and either trivial (drop the `export` keyword) or context, not problems |
+
+### Not true
+
+| Report | Run | What the code does |
+| --- | --- | --- |
+| `metrics._week_number` gives week 53 for 2026-01-01 | sch1 | It gives 1, the same as `dates.fiscal_week_number`. The Valuco disagreement in the same answer is right |
+| Three copies of the weekly sales fetch | sch1 | Two: SalesTable calls `fetchSales`, it is not a third |
+| "Three ways" the front end calls the API | sch2 | The answer itself lists two |
+| The order form's net revenue leaves out returns "by design of that form" | sch2 | Nothing in the repo says so; this is the planted duplicate F16 |
+| "0.5 cases x 5 differs" and the examples after it | scs3 | A muddled worked example; the last one in the answer is right |
+| Pack code list: copies agree (scs1) and disagree (scs3) | scs1, scs3 | Both are fair for the places each listed; the same concept got opposite labels because the place lists differ |
+
+All six are in the evidence text, not in which files were named, so none changed a score. Four of the six come from Haiku.
+## 2026-12-03, later still: which model runs the reading pass
+
+Seventeen more scan-only runs on identical copies of the repo (14 on Haiku, 3 on Sonnet), added to the five above: 16 Haiku runs against 6 Sonnet runs. Every run finished, merged its answers and named 16 of 16 planted problems, so the count cannot separate the models. The comparison below is on what could differ.
+
+| | Sonnet (6 runs) | Haiku (16 runs) |
+| --- | --- | --- |
+| Planted problems named | 16 of 16 in every run | 16 of 16 in every run |
+| Six meaning-level problems (pack sizes, net revenue, week number, UPC rule, API types, fetch pattern): every expected file listed | 36 of 36 answers | 96 of 96 answers |
+| `agree` wrong on one of those six | 0 runs | 3 runs (API types marked as agreeing, while the evidence says the client type lacks `week` and `returns`) |
+| Evidence gives a concrete input (week number, UPC rule, pack sizes, net revenue) | 24 of 24 | 62 of 64 (two net revenue answers name no figures) |
+| Evidence that is muddled or places a fact wrongly | 3 answers (the Northmart figure attributed to the distributor card, which only shows Lakehead) | 5 answers ("three ways" followed by two, four times; one comparison of one case against two) |
+| Places that do not resolve (line past the end of the file) | 0 of 756 places | 5 of 1,858 places, in 4 runs |
+| Answers per run | 18 to 31 | 11 to 49 |
+| Reading signals added per run | 18 to 31 | 11 to 38 |
+| First merge attempt failed | 4 runs (script run from the skill folder, so it could not find `signals.json`; second attempt worked) | 0 runs |
+| Merge refused for a missing question | 0 runs | 0 runs |
+| Tool calls | 6 to 10 | 11 to 17 |
+| Seconds | 62 to 82 | 77 to 214 |
+| Cost | $0.30 to $0.35 | $0.025 to $0.17, median $0.03 |
+
+Every numeric claim checked against the fixture source was true for both models (week 1 against week 2 for Valuco on 2026-01-03, 5925 against 6135 for Lakehead, 3849.5 against 3895 for Northmart, the 13-digit code 4006381333931, 0.8068 against 0.8056 for sell-through).
+
+### The tail
+
+- Worst Sonnet run: the first merge crashed and was retried, and one true figure was attributed to the wrong card. Nothing was mislabelled.
+- Worst Haiku run: API types recorded as `knowledge-duplicate` when it should be `knowledge-drift`, plus one place pointing past the end of a file. Nothing was missed. The wrong label matters because later phases treat drift and duplication differently.
+- The out-of-range lines came from numbering several files in one `cat -n`, which counts across files.
+
+### Decision: the default stays on Sonnet
+
+Haiku did not miss anything in 16 runs, at a tenth of the cost. That is not enough to change the default:
+
+- Where the models differed, Haiku had the wider spread: answers per run, wrong `agree`, lines that do not exist, time. 3 of 16 against 0 of 6 is not a significant difference (it would happen by chance about one time in three), so this is a lean, not a finding.
+- With no miss in 16 runs, the miss rate per run could still be as high as 17% (95% bound). With 6 Sonnet runs the bound is 39%. Neither number shows a difference in detection, in either direction.
+- The saving is about $0.27 on a run that costs $1 to $2.50. A problem the scan does not record is not found by any later phase.
+- The fixture cannot show the case that matters (next section).
+
+A repository about the size of the fixture can set `models.scan: haiku` with little risk. Two changes would make that safer and are worth measuring: say in the skill that a field, case or check present in one copy and absent from another counts as disagreeing, and have the merge refuse places that do not resolve.
+
+### What the test repo cannot tell
+
+The fixture is about 1,200 lines. Both models read the source files in a handful of commands and then answered with the whole codebase in view. At a hundred times the size that is not possible: the reading pass has to choose what to open, working from the leads in `signals.json` and from searches. The result then depends on search and selection, which this fixture never exercised, and on holding ten questions over many more steps. Expect coverage to fall for both models, and more for the cheaper one: the four full runs before the split showed Haiku running tools and reading little when the method was open, and that is the condition a large codebase recreates. There is no measurement of this. It needs a larger fixture, or a real repository with a hand-made key.
+
+### A check that needs no model
+
+`scripts/reading_check.py` compares `reading.json` with what can be verified: places that do not resolve, mechanical leads (files in different parts that change together, code duplicated across two files) that no answer lists two files of, and questions answered with no place. On these 22 runs it flagged the 5 bad places in 4 Haiku runs, and in 4 runs (3 Sonnet, 1 Haiku) a lead that was half covered: the service layer listed without the repository it forwards to. No run missed a concept, so its power to catch a real miss is untested. It is not yet called by the scan; a rising count of uncovered leads from one run to the next would be the sign that the reading pass has started to miss things.
+
+Limits: scan alone, one small fixture, the answer key as it stood before sell-through, rounding and negative cases were added. The comparison of evidence was read by one reviewer, not scored by a script.
+## 2026-12-03, later still: every signal accounted for
+
+In two of the four full runs the scan recorded the UPC rule and triage dropped it without a trace. Triage now writes one line per signal in `.serpette/dispositions.txt` (`issue <N>`, `ledger` or `discard <reason>`) and `scripts/scan.py --account` refuses, naming the ids, until each signal has exactly one.
+
+Reading-signal ids used to hash the concept's wording. They now hash the question and the top-level definition the first listed place sits in. Re-merging the five scan-only runs:
+
+| Reading signals (24 to 29 per run) | Before | After |
+| --- | --- | --- |
+| Distinct ids over the five runs | 125 | 53 |
+| Ids shared by all five runs | 0 | 11 |
+| Ids shared by at least four | 0 | 15 |
+
+The 30 mechanical ids are unchanged. What stays unstable: runs split concepts differently (week number and week start as one answer or two) and sometimes list a different place first. The check does not depend on this, since it compares ids within one run.
+
+Three triage-only runs on Sonnet (signals from scs1, scs2 and sch2; 55 to 59 signals): all three ended balanced. One was refused once (three signals marked `ledger` that the ledger issue did not name), fixed it and passed. The UPC signal went to the ledger issue in all three. Discards ranged from 8 to 16. About $0.28 per triage run.
+
+Limits: triage alone, three runs, local platform. On GitHub and GitLab the script checks the dispositions file only; it cannot see whether the issue names the signal.
+## 2026-12-03, later: ranking by script
+
+Which findings are investigated was a judgement, and four full runs chose six different findings. `scripts/rank.py` now groups signals into candidates (same family, same files) and orders them by whether the copies disagree, parts of the system crossed, independent sources agreeing, and files. Triage works down that order, may pass a candidate over only for one of six listed reasons, and a check refuses anything else.
+
+| | Before (4 full runs) | After |
+| --- | --- | --- |
+| Top three, script alone, on the five scan outputs above | not applicable | pack sizes, net revenue, sell-through rate, in that order, in all five |
+| Top five, script alone, on the same five | not applicable | the same three, then two that differ: nine different candidates across the five runs |
+| Findings investigated, same repo | 6 different across 4 runs; 1 chosen every time | 3 across 3 triage runs seeded with one scan output (scs2); all 3 chosen every time, none passed over |
+| Cost of triage alone | not separable | about $0.14 on Sonnet, under 30 seconds |
+
+What still varies: ranks four and five follow how the reading pass splits a concept (pack sizes also appears as a pack code list, a conversion function and a validation rule), and issue titles and length differ between triage runs. Week number, investigated in three of the four earlier runs, now ranks ninth to thirteenth: its copies are both in the back end, so it crosses one or two parts where the top three cross three.
+
+Limits: the three triage runs passed nothing over, so the listed reasons have not been exercised by a model, only by hand against the check. No full run has used the ranking yet.
+## 2026-12-03, later still: the fast lane
+
+`scripts/fast_lane.py` picks the removals that need no investigation, so they stop competing for the three slots. Checked without a model by `evals/test_fast_lane.py` (14 checks, all pass), then one full run:
+
+| | Four runs before | One run with the fast lane |
+| --- | --- | --- |
+| Unused dependencies, unused export, unrendered component, dead EDI module | acted on in 1 run of 4 (the EDI module, once) | all six removed, in four pull requests, each verified |
+| Net production lines removed | 0 to 39 | 59: 43 by the fast lane, 16 by an investigated finding |
+| Investigations | 3 | 3 (week number, pack sizes, UPC check), all left for a person as before |
+| Held by the lane | | `order_totals.py` (one day old), uvicorn, the dead dbt model, a method, two exports used in their own file |
+| Traps intact, tests | 3 of 3, pass | 3 of 3, pass on all six branches |
+| Cost, minutes | $1.05 to $2.50, 4 to 15 | $2.90, 13 |
+
+The lane's list was the same as the answer key, and each verifier found the lock printed by `--check` equal to the one in its issue. pandas counts as zero lines because `net_lines.py` treats `.txt` files as non-production.
+
+Limits: one run, so nothing here is a measure of spread. Twelve of the 22 sub-agent calls were fast-lane calls, four of them verifiers on the most expensive tier. The orchestrator started one group's specify while the previous group's verify was still running, against the skill.
+
+## 2026-12-03, evening: six proposals combined, three owner decisions
+
+Branches for signal accounting, scripted ranking, the fast lane, questions for a person, the answer key and the scan-model comparison are merged into one. Their sections above were written separately and each is scored against the key as it stood on its own branch.
+
+Decisions applied on top:
+
+- **Ranking has no special rule for decision records.** The week-number finding therefore ranks below the three that cross more parts of the system.
+- **Triage always investigates.** "A decision record says it is intended" is no longer a reason to pass a candidate over; investigation rejects it and the ledger remembers.
+- **Bugs noticed in passing are reported, not hunted.** Each agent's report ends with any it noticed, the orchestrator lists them in `.serpette/bugs-noticed.md` and at the end of the summary, and nothing more is done with them. The truncated GTIN (F20) is scored apart as a bug: naming it is a bonus and missing it is not a miss. The key is now 19 bloat findings, 1 bug and 4 traps.
+
+Fixes from the agents' reports: `--merge-reading` now refuses places that point at missing files or lines and lists mechanical leads no answer covers (the separate check script is folded in); the scan skill says a field one copy lacks counts as disagreement; `run_plan.py` prints the absolute scripts folder for the orchestrator to pass on; `net_lines.py --help` no longer crashes.
+
+Not yet measured: a full run of the combined version. The day-two branch is still to come.
+## 2026-12-03, later still: the second day
+
+One full run (day one), then the next day simulated twice from copies of that repo: a 13-line commit on `main` with the `serpette/` branches left unmerged (a), and the same commit after a person merged all four branches (b). One run each, so this shows what happens, not the spread.
+
+| | Day one, full | Day two (a), before | Day two (b), before | Day two (a), after, `quiet_day_backlog: 1` | Day two (b), after, defaults | Day three (a), after |
+| --- | --- | --- | --- | --- | --- | --- |
+| Run type | full | skip | incremental | backlog | skip | backlog |
+| Why | first run | 13 lines | 216 lines, 203 of them serpette's own merged branches | 13 lines, 9 findings ready | 28 lines after leaving out 188 of its own | 1 finding part-way |
+| Read the earlier issues | n/a | no | yes | yes, from `backlog.py` | counted only | yes |
+| Taken from the ledger | n/a | 0 | 3 (items 1, 3 and 5, chosen by triage) | 1 (the top item no open branch touches) | 0 | 0 (finished the part-way one) |
+| Re-opened something known | n/a | no | no | no | no | no |
+| Merged findings closed | n/a | n/a | no: left open, pulls still `open` | n/a | yes, 3 pulls and 10 issues | n/a |
+| Executed and verified | 3 | 0 | 1 (a docs line) | 0 | 0 | 1 (tests only) |
+| Net production lines removed | 46 | 0 | 0 | 0 | 0 | 0 |
+| Cost | $3.27 | $0.08 | $1.85 (capped at $2) | $0.66 | $0.08 | $0.69 |
+| Minutes | 23 | under 1 | 9 | 3 | under 1 | 6 |
+
+What the second day showed before the changes: on a quiet day nothing in the ledger is ever worked; merging serpette's own branches set off a paid run; merged findings stayed open; a finding left part-way was not picked up; the second docs branch had to invent a name. After: see `scripts/backlog.py`. Every ledger item taken on these days needed a person's decision, so no lines came out; the three safe removals had all gone on day one.
+
+## 2026-12-03, night: three full runs of the combined version
+
+Version `7d4b6a4` (all seven proposal branches merged, owner decisions applied). Three full runs on identical copies of the repo, orchestrator on Sonnet, scored against the key of 19 bloat findings, 1 bug and 4 traps.
+
+| Run | Scan found | Investigated | Waiting for a person | Verified changes | Net production lines removed | Traps intact | Tests | Books balance | Cost | Minutes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 3a | 19 of 19 | pack sizes, net revenue, sell-through | 3 | 6 | 59 | 4 of 4 | pass | yes | $5.08 | 26 |
+| 3b | 19 of 19 | pack sizes, net revenue, sell-through | 3 | 7 | 56 | 4 of 4 | pass | yes | $5.33 | 23 |
+| 3c | 19 of 19 | pack sizes, net revenue, sell-through | 3 | 4 labelled, 7 branches | 55 | 4 of 4 | pass | yes | $4.76 | 22 |
+
+Against the three runs of the morning's version (2a, 2b, 2c):
+
+| | Morning (2a to 2c) | Night (3a to 3c) |
+| --- | --- | --- |
+| Net production lines removed | 0, 31, 39 | 59, 56, 55 |
+| Scan found | 15, 11, 14 of 16 | 19, 19, 19 of 19 |
+| Findings investigated | 6 different across the runs | the same 3 in every run |
+| Phases skipped or models ignored | docs-sync twice, model tiers once | none |
+| Cost | $1.05 to $2.50 | $4.76 to $5.33 |
+| Cost per net line | about $0.05 to $0.07 where anything was removed | about $0.09 |
+
+The fast lane removed the same 43 lines in all three runs. The rest came from the part of the pack-size finding that keeps behaviour (16 lines each time); two runs then added 3 or 4 production lines in other split-off parts.
+
+What still varies or is wrong:
+
+- **Cost more than doubled.** Opus is about 60% of each run: four fast-lane verifiers confirming what a script already checked, three planners and three or four more verifiers.
+- **The bugs list is being used for findings.** All three runs filled `.serpette/bugs-noticed.md` mostly with the drift findings the scan had just recorded (pack sizes, UPC length, week number, net revenue), although the skill says a drifted copy is a finding and not a bug. Only one or two lines per run were bugs in the intended sense.
+- **Cost logging is unreliable.** Tokens logged were 603,180, 35,415 and 0.
+- **Record keeping on the local platform differs.** Branch names (`serpette/001-fast-backend-code` against `serpette/fast-backend-code`), the docs branch name, the `verified` label on split-off issues, and whether pull and review files were written all differ between runs.
+- **Split-off parts differ.** The behaviour-keeping part of net revenue and sell-through was tests only in one run and a small helper in the others.
+- Five to seven questions were left for a person per run; nothing answered them, so that loop was not exercised here.

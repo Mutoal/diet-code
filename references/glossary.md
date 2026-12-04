@@ -1,6 +1,6 @@
 # Glossary
 
-Shared vocabulary for all diet-code skills. Using the same words across runs, issues and people keeps findings comparable and points the agent at the right body of knowledge.
+Shared vocabulary for all serpette skills. Using the same words across runs, issues and people keeps findings comparable and points the agent at the right body of knowledge.
 
 ## Code smells (Fowler, *Refactoring*)
 - **Shotgun surgery**: one small change forces edits in many scattered places.
@@ -46,6 +46,8 @@ Shared vocabulary for all diet-code skills. Using the same words across runs, is
 - **Conway's law**: systems mirror the communication structure that builds them. For agents, that structure is often disconnected sessions.
 - **Gall's law**: a complex system that works evolved from a simple system that worked.
 - **Programming as theory building** (Naur): the program's real substance is the understanding in its builders' heads. Agents lose it every session; write it down.
+- **Question for a person**: a fact or decision a finding waits on that the repository cannot supply. Kept on one list per repository and identified by its kind and anchors, not its wording; its answer becomes a decision record.
+- **Anchor**: a place a question is about, written `path#name` (or the path alone for a whole file).
 
 ## From other engineering fields
 - **Muda** (lean): waste. Over-production = generated code nobody needs.
@@ -62,6 +64,7 @@ Shared vocabulary for all diet-code skills. Using the same words across runs, is
 - **Robust design** (Taguchi): choose the design whose result changes least when conditions vary, not the one that scores best under ideal conditions. Shrink the spread first, then centre it.
 - **Factor of safety**: build in margin for errors you cannot rule out. Act only when the evidence clears the bar with room to spare.
 - **Fail-obvious** (the stirrup rule): stirrups in a concrete beam are placed at 90 degrees although 45 would be more efficient, because a 45-degree stirrup placed the wrong way round looks right and does nothing. Prefer the option where a mistake is impossible or shows at once over the option that is better only when done perfectly.
+- **Fast lane**: removals a script can prove safe from two independent signals, which skip investigation. Rules in `fast-lane.md`.
 - **Take the choice away**: where a step can be done two ways, runs will differ. Make the mechanical part a script and the judgement part a fixed list of questions, so the worker's judgement affects how well the step is done, not whether or how.
 - **Process capability**: how narrow and how centred the spread of outcomes is, compared with what is acceptable. One good run says little; the spread over many runs is the measure.
 - **Common and special causes** (Shewhart, Deming): some variation is built into the process and some comes from a specific fault. Fix the process for the first kind and the fault for the second.

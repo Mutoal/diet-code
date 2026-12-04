@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Record what each phase of a run cost, and summarise cost per net line removed.
 
-Run from the root of the target repository. Records go to .diet-code/cost_log.jsonl.
+Run from the root of the target repository. Records go to .serpette/cost_log.jsonl.
 
   log_cost.py add --run 2026-12-03 --phase scan --model haiku --tokens 18000 [--seconds 40] [--usd 0.02]
   log_cost.py summary [--run 2026-12-03] [--net-lines 120]
@@ -15,7 +15,7 @@ import json
 from collections import defaultdict
 from pathlib import Path
 
-LOG = Path(".diet-code/cost_log.jsonl")
+LOG = Path(".serpette/cost_log.jsonl")
 
 
 def add(args):

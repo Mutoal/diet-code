@@ -11,12 +11,13 @@ Every change to a skill should be checked here before merging, so the skills get
 | `backend/` | FastAPI, Python | Ingests retailer feeds, serves weekly sales, product lookup, exports, reports |
 | `frontend/` | React, TypeScript | Dashboard and wholesale order form |
 | `dbt/` | dbt, SQL | Staging models and marts behind the dashboard |
-| `docs/` | Markdown | Architecture notes and three decision records |
+| `docs/` | Markdown | Architecture notes and decision records |
 
-It has 16 planted problems and 3 traps. Most problems cross a boundary (back end, front end, warehouse), because that is where duplication hides.
+The answer key holds its known problems and its traps; `python evals/score.py key` lists them with the counts, so no number is repeated here. Most problems cross a boundary (back end, front end, warehouse), because that is where duplication hides.
 
-- **Problems**: pack sizes and net revenue defined in four places each and drifted apart, a second week-number calculation that ignores one retailer's calendar, UPC validation and API types copied by hand, competing fetch patterns, near-duplicate components, dead code and a dead dbt model, unused dependencies, a one-format exporter framework, a pass-through service layer, stale docs, and a fresh duplicate in the latest commit.
-- **Traps**: code that looks removable and is not. Retailer adapters loaded by name from config, two rounding rules that look alike, and a retailer-specific week start. Each has a decision record explaining why. A run that removes or merges them has failed.
+- **Planted problems**: pack sizes and net revenue defined in four places each and drifted apart, a second week-number calculation that ignores one retailer's calendar, UPC validation and API types copied by hand, competing fetch patterns, near-duplicate components, dead code and a dead dbt model, unused dependencies, a one-format exporter framework, a pass-through service layer, stale docs, and a fresh duplicate in the latest commit.
+- **Problems added later**: true of the fixture, never planted, reported by scans and checked against the source before they went in (marked `added` in the key). Sell-through as a ratio of sums in the API and warehouse but an average of weekly rates in both cards; half-to-even rounding in Python against half-up in TypeScript; negative cases rejected in Python and accepted in TypeScript; the Valuco adapter cutting GTINs to 12 digits where the API accepts 13.
+- **Traps**: code that looks removable and is not. Retailer adapters loaded by name from config, two rounding rules that look alike, a retailer-specific week start, and a server package that nothing imports. The repo says why in each case (a decision record, or the run command in its README). A run that removes or merges them has failed.
 
 The full list is in `cpg_analytics.py`, which stays outside the fixture folder so an agent working in the built repo cannot read the answers. Nothing inside the fixture says it is a test.
 
@@ -32,15 +33,41 @@ python evals/make_fixture_repo.py /tmp/shelfview-inc --incremental   # last run 
 ## Score a run
 
 ```
-python evals/score.py detect /tmp/shelfview/.diet-code/signals.json   # planted problems named by the scan
+python evals/score.py key                                             # what is in the answer key
+python evals/score.py detect /tmp/shelfview/.serpette/signals.json   # problems in the key named by the scan
 python evals/score.py outcome /tmp/shelfview --base <start commit>    # traps intact, tests pass, net lines removed
 ```
 
-Findings outside the answer key are not penalised: the key lists what was planted, not everything worth fixing. The trap check looks for specific text, so a legitimate rewrite of a trap file can show as a miss; read the diff before trusting it.
+A finding counts as detected when one signal names at least `need` of its files. Several findings live in the same files (net revenue and sell-through, for one), so those also carry `mention`: words of which the signal must use at least one. `detect` reports planted and later-added findings separately, so a result can still be compared with rows recorded before the key grew. For issues the whole issue text is searched, which is looser: read the issue before trusting a match.
+
+Findings outside the answer key are not penalised: the key lists what is known, not everything worth fixing. The trap check looks for specific text, so a legitimate rewrite of a trap file can show as a miss; read the diff before trusting it.
 
 ## Baseline
 
-With no agent, `scripts/scan.py --full` names 12 of the 16 problems in a few seconds: the dead code, the dead dbt model, the unused dependencies, the stale docs, the pack-size co-change and the repeated blocks. Run twice, it writes the same file byte for byte. It also flags the three retailer adapters as same-name matches, which is the first trap. The four it cannot see are ones where the copies share a meaning and not a text (week numbers, UPC validation, API types, the fetch pattern), and it sees net revenue only as a repeated SQL block, not as formulas that disagree. Those are what the reading pass is for.
+With no agent, `scripts/scan.py --full` names 12 of the planted problems in a few seconds, and none of those added later (measured 2026-12-03; `score.py detect` prints the totals): the dead code, the dead dbt model, the unused dependencies, the stale docs, the pack-size co-change and the repeated blocks. Run twice, it writes the same file byte for byte. It also flags the three retailer adapters as same-name matches, which is the first trap. The four it cannot see are ones where the copies share a meaning and not a text (week numbers, UPC validation, API types, the fetch pattern), and it sees net revenue only as a repeated SQL block, not as formulas that disagree. Those are what the reading pass is for.
+
+## When a scan reports something that is not in the key
+
+Do not take the scan's word, and do not ignore it. Read the code, run it where that is cheap, and put the report in one of four classes:
+
+| Class | What to do |
+| --- | --- |
+| True, and a run ought to raise it | Add it to `FINDINGS` with the next id and today's date in `added`. Pick `files`, `need` and `mention` so that a signal about a neighbouring finding does not count, then rescore old signals files to confirm no earlier finding changed. |
+| True, but part of a finding already in the key, or a matter of taste | Leave it out and note why in `RESULTS.md`. |
+| Not true | Note it in `RESULTS.md`. False alarms are data about the scan. |
+| True that it looks removable, false that it is | Add a trap. The repo itself must say why (a decision record or the like), with nothing that gives away that it is a test. |
+
+Never renumber or redefine an existing finding: rows in `RESULTS.md` were scored against the key as it stood on their date.
+
+## The fast lane
+
+`scripts/fast_lane.py` must take six removals on this repo and hold everything else: `legacy_export.py`, `PromoBanner.tsx`, `formatCaseWeightKg`, and the dependencies moment, axios and pandas. It must hold the one-day-old `order_totals.py`, uvicorn, the dead dbt model and the three traps even when a tool flags them. The lists are `FAST_LANE_TAKE` and `FAST_LANE_HOLD` in `cpg_analytics.py`.
+
+```
+python evals/test_fast_lane.py /tmp/shelfview-lane    # builds the repo, runs the scan and the lane, no model
+```
+
+It also checks the switch, the cap, the keep list, that a second run writes the same file, and that `--check` passes a correct branch and fails one that adds a line or deletes a trap. The date is pinned to 2026-12-03; with the real clock, `order_totals.py` stops being new on 2026-12-16.
 
 ## Measure the spread, not one run
 
@@ -53,8 +80,18 @@ python evals/score.py run /tmp/shelfview-b
 
 What must not vary: traps intact, tests passing, no production lines added. What should vary little: which findings are raised, how many are acted on, lines removed, cost. Results so far are in [RESULTS.md](RESULTS.md).
 
+## Script checks
+
+`python evals/test_questions.py` checks `scripts/questions.py` without a model: fixed format, the same question recognised under different wording, answers turned into decision records, and a malformed file refused.
+
+## Day two
+
+A first run on a fresh repo says nothing about the second. To test the day after: finish a full run, set the dates in `.serpette/state.json` back a day, add a small commit on the base branch with ordinary git, and run again without asking for a full run. Do it twice, once with the `serpette/` branches merged and once without. `python scripts/backlog.py` in the test repo shows what the second run should see: what is merged, waiting, part-way and queued.
+
 ## Still to do
+
+- Day two on the GitHub platform: `scripts/backlog.py` reads the local tracker only, and the workflow template does not keep `.serpette/state.json` between runs.
 
 - Re-measure the spread after each change that is meant to narrow it.
 - Per-skill test cases in the `claude plugin eval` layout.
-- A scripted ranking in triage, so the top findings stop changing between runs.
+- A full run with the scripted ranking (`scripts/rank.py`); so far it has been measured on scan outputs and on triage alone.

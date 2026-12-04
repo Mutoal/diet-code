@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Decide the run type for a diet-code pass without any model call.
+"""Decide the run type for a serpette pass without any model call.
 
-Run from the root of the target repository. Prints one of: skip, incremental, full
-and writes the list of changed files to .diet-code/changed_files.txt.
-After a finished run, call it again with --record incremental|full.
+Run from the root of the target repository. Prints one of: skip, backlog, incremental, full
+and writes the list of changed files to .serpette/changed_files.txt. `backlog` replaces
+`skip` when `quiet_day_backlog` is above zero and backlog.py finds earlier findings to work on.
+After a finished run, call it again with --record backlog|incremental|full.
 
-Reads .diet-code/state.json (created if missing) and .diet-code/config.yaml (optional).
+Reads .serpette/state.json (created if missing) and .serpette/config.yaml (optional).
 """
 import argparse
 import datetime as dt
@@ -14,31 +15,63 @@ import subprocess
 import sys
 from pathlib import Path
 
-from diet_config import load_config
+from serpette_config import load_config
 
-STATE_DIR = Path(".diet-code")
+STATE_DIR = Path(".serpette")
 STATE = STATE_DIR / "state.json"
 
 
-def git(*args):
-    return subprocess.run(["git", *args], check=True, capture_output=True, text=True).stdout
+def git(*args, check=True):
+    return subprocess.run(["git", *args], check=check, capture_output=True, text=True)
+
+
+def own_merged_lines(cfg, since):
+    """Lines that came from serpette/ branches merged since the last run (local platform)."""
+    if cfg["platform"] != "local":
+        return 0
+    import backlog
+    total = 0
+    for pull in backlog.load("pulls"):
+        branch = pull.get("branch", "")
+        if git("rev-parse", "--verify", "-q", branch, check=False).returncode != 0 \
+                or not backlog.merged(branch, "HEAD") or backlog.merged(branch, since):
+            continue
+        for row in git("diff", "--numstat", f"{since}...{branch}").stdout.splitlines():
+            added, deleted, _ = row.split("\t", 2)
+            total += 0 if added == "-" else int(added) + int(deleted)
+    return total
+
+
+def backlog_waiting(cfg):
+    """Close what a person merged, count earlier findings ready to be worked, and say so even on a skip."""
+    if cfg["platform"] != "local":
+        return False
+    import backlog
+    available = backlog.survey(write=True)[0]["available"]
+    print(f"backlog_available={available} quiet_day_backlog={cfg['quiet_day_backlog']}", file=sys.stderr)
+    return available > 0 and cfg["quiet_day_backlog"] > 0
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--full", action="store_true", help="force a full run")
-    parser.add_argument("--record", choices=["incremental", "full"],
+    parser.add_argument("--record", choices=["backlog", "incremental", "full"],
                         help="after a finished run: save it to state so the next run starts from here")
     args = parser.parse_args()
 
     cfg = load_config()
     state = json.loads(STATE.read_text()) if STATE.exists() else {}
-    head = git("rev-parse", "HEAD").strip()
+    head = git("rev-parse", "HEAD").stdout.strip()
+    branch = git("rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
+    if branch.startswith("serpette/"):
+        sys.exit(f"on {branch}: check out the base branch first, a run is decided and recorded there")
     today = dt.date.today()
 
     if args.record:
-        state.update(last_run_commit=head, last_run_date=today.isoformat(), last_run_type=args.record)
-        state.pop("carried_over", None)
+        state.update(last_run_date=today.isoformat(), last_run_type=args.record)
+        if args.record != "backlog":  # a backlog run scanned nothing, so the changes still carry over
+            state["last_run_commit"] = head
+            state.pop("carried_over", None)
         if args.record == "full":
             state["last_full_run_date"] = today.isoformat()
         STATE_DIR.mkdir(exist_ok=True)
@@ -61,7 +94,7 @@ def main():
         print("full")
         return
 
-    numstat = git("diff", "--numstat", f"{last_commit}..{head}")
+    numstat = git("diff", "--numstat", f"{last_commit}..{head}").stdout
     changed, total = [], 0
     for row in numstat.splitlines():
         added, deleted, path = row.split("\t", 2)
@@ -71,14 +104,16 @@ def main():
         total += int(added) + int(deleted)
 
     (STATE_DIR / "changed_files.txt").write_text("\n".join(changed))
+    own = own_merged_lines(cfg, last_commit)
+    total = max(total - own, 0)  # a person merging serpette's branches is not new work to scan
     if total < cfg["change_threshold_lines"]:
         # Carry over: do not move last_run_commit, so changes accumulate until the threshold.
         state["carried_over"] = {"lines": total, "checked": today.isoformat()}
         STATE.write_text(json.dumps(state, indent=2) + "\n")
-        print("skip")
+        print("backlog" if backlog_waiting(cfg) else "skip")
     else:
         print("incremental")
-    print(f"changed_lines={total} files={len(changed)}", file=sys.stderr)
+    print(f"changed_lines={total} files={len(changed)} own_merged_lines_left_out={own}", file=sys.stderr)
 
 
 if __name__ == "__main__":

@@ -7,6 +7,13 @@ Sell-through and revenue analytics for Harbour Snack Co., a packaged-snack maker
 - `dbt/`: warehouse models behind the dashboard and the quarterly retailer review.
 - `docs/`: architecture notes and decision records.
 
+## Run the API
+
+```
+cd backend
+uvicorn app.main:app --reload
+```
+
 ## Run the back end tests
 
 ```

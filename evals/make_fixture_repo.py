@@ -78,9 +78,9 @@ def main():
         git(args.dest, "commit", "-q", "-m", commit["message"], env=identity)
 
     # Runs on the fixture track findings in local files and never commit them.
-    state_dir = args.dest / ".diet-code"
+    state_dir = args.dest / ".serpette"
     state_dir.mkdir()
-    (args.dest / ".git" / "info" / "exclude").open("a").write(".diet-code/\n")
+    (args.dest / ".git" / "info" / "exclude").open("a").write(".serpette/\n")
     config = "platform: local\nmax_deep_dives: 3\n"
     if args.incremental:
         previous = git(args.dest, "rev-parse", "HEAD~1")

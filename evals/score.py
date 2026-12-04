@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
-"""Score a diet-code run against the cpg-analytics answer key.
+"""Score a serpette run against the cpg-analytics answer key.
 
-  score.py detect SIGNALS.json           which planted problems the signals name
+  score.py key                           the answer key: every finding and trap, with counts
+  score.py detect SIGNALS.json           which problems in the key the signals name
   score.py outcome REPO [--base REF]     after changes: traps intact, tests pass, lines removed
   score.py run REPO [--base main]        one record for a finished local-platform run: detection,
-                                         issues by label, every diet/ branch, tokens. Run the same
+                                         issues by label, every serpette/ branch, tokens. Run the same
                                          skill version several times and compare the records.
 
-SIGNALS.json is a list of items with a `locations` list, as diet-scan and
+SIGNALS.json is a list of items with a `locations` list, as serpette-scan and
 scripts/build_index.py --query write. Findings outside the answer key are not
-penalised: the key lists what was planted, not everything worth fixing.
+penalised: the key lists what is known, not everything worth fixing. Every count
+printed here comes from the key, so it stays right when the key grows.
 """
 import argparse
 import json
@@ -23,15 +25,47 @@ import cpg_analytics as spec  # noqa: E402
 SCRIPTS = Path(__file__).parent.parent / "scripts"
 
 
+BUGS = [f for f in spec.FINDINGS if f.get("bug")]  # reported if noticed; never counted as a miss
+BLOAT = [f for f in spec.FINDINGS if not f.get("bug")]
+PLANTED = [f for f in BLOAT if "added" not in f]
+ADDED = [f for f in BLOAT if "added" in f]
+
+
+def names(finding, where, about, short=False):
+    """True when `where` names enough of the finding's files and `about` uses one of its words, if it has any."""
+    count = sum(path in where or (short and Path(path).name in where) for path in finding["files"])
+    words = finding.get("mention")
+    return count >= finding["need"] and (not words or any(word in about.lower() for word in words))
+
+
+def signal_texts(signals):
+    """(locations, subject and evidence) for each signal."""
+    return [(" ".join(map(str, s.get("locations", []))), f"{s.get('subject', '')} {s.get('evidence', '')}")
+            for s in signals]
+
+
+def key(args):
+    print(json.dumps({
+        "findings": len(BLOAT), "planted": len(PLANTED), "added_later": len(ADDED), "bugs": len(BUGS),
+        "traps": len(spec.TRAPS),
+        "commits": len(spec.HISTORY),
+        "list": [{"id": f["id"], "added": f.get("added", "planted"), "title": f["title"]} for f in spec.FINDINGS]
+                + [{"id": t["id"], "title": t["title"]} for t in spec.TRAPS]}, indent=2))
+
+
 def detect(args):
-    signals = json.loads(Path(args.signals).read_text())
-    texts = [" ".join(map(str, s.get("locations", []))) for s in signals]
+    texts = signal_texts(json.loads(Path(args.signals).read_text()))
     results = []
     for finding in spec.FINDINGS:
-        hit = any(sum(path in text for path in finding["files"]) >= finding["need"] for text in texts)
+        hit = any(names(finding, where, about) for where, about in texts)
         results.append({"id": finding["id"], "detected": hit, "kind": finding["kind"], "title": finding["title"]})
-    found = sum(r["detected"] for r in results)
-    print(json.dumps({"detected": found, "planted": len(results), "findings": results}, indent=2))
+    hits = {r["id"] for r in results if r["detected"]}
+    bugs = {f["id"] for f in BUGS}
+    print(json.dumps({"detected": len(hits - bugs), "findings_in_key": len(BLOAT),
+                      "bugs_noticed": sorted(hits & bugs), "bugs_in_key": len(BUGS),
+                      "planted_detected": sum(f["id"] in hits for f in PLANTED), "planted": len(PLANTED),
+                      "added_later_detected": sum(f["id"] in hits for f in ADDED), "added_later": len(ADDED),
+                      "findings": results}, indent=2))
 
 
 def outcome(args):
@@ -55,8 +89,8 @@ def outcome(args):
 
 
 def branch_outcome(repo, branch, base):
-    """Traps, tests and line counts for one diet/ branch, checked out in a temporary worktree."""
-    tree = repo / ".git" / "diet-score-worktree"
+    """Traps, tests and line counts for one serpette/ branch, checked out in a temporary worktree."""
+    tree = repo / ".git" / "serpette-score-worktree"
     subprocess.run(["git", "-C", str(repo), "worktree", "add", "-q", "--force", str(tree), branch],
                    check=True, capture_output=True)
     try:
@@ -75,28 +109,33 @@ def branch_outcome(repo, branch, base):
 def run_summary(args):
     """Everything about one finished run on the local platform, as one record."""
     repo = Path(args.repo)
-    state = repo / ".diet-code"
+    state = repo / ".serpette"
 
     def named_in(texts, finding):
-        return any(sum(p in t or Path(p).name in t for p in finding["files"]) >= finding["need"] for t in texts)
+        return any(names(finding, where, about, short=True) for where, about in texts)
+
+    def issue_texts(found):
+        return [(text, text) for text in found.values()]
 
     signals = json.loads((state / "signals.json").read_text()) if (state / "signals.json").exists() else []
-    signal_texts = [" ".join(map(str, s.get("locations", []))) for s in signals]
     issues = {p.name: p.read_text() for p in sorted((state / "issues").glob("*.md"))} if (state / "issues").exists() else {}
     labelled = lambda label: sorted(n[:3] for n, t in issues.items() if label in t.split("---")[1])  # noqa: E731
     acted = {n: t for n, t in issues.items()
-             if any(l in t.split("---")[1] for l in ("diet:confirmed", "diet:specified", "diet:in-progress", "diet:verified"))}
-    branches = subprocess.run(["git", "-C", str(repo), "branch", "--list", "diet/*", "--format=%(refname:short)"],
+             if any(l in t.split("---")[1] for l in ("serpette:confirmed", "serpette:specified", "serpette:in-progress", "serpette:verified"))}
+    branches = subprocess.run(["git", "-C", str(repo), "branch", "--list", "serpette/*", "--format=%(refname:short)"],
                               capture_output=True, text=True).stdout.split()
     outcomes = [branch_outcome(repo, b, args.base) for b in branches]
     cost = [json.loads(l) for l in (state / "cost_log.jsonl").read_text().splitlines()] if (state / "cost_log.jsonl").exists() else []
     print(json.dumps({
-        "planted": len(spec.FINDINGS),
-        "scan_detected": sorted(f["id"] for f in spec.FINDINGS if named_in(signal_texts, f)),
-        "named_in_any_issue": sorted(f["id"] for f in spec.FINDINGS if named_in(issues.values(), f)),
-        "confirmed": sorted(f["id"] for f in spec.FINDINGS if named_in(acted.values(), f)),
-        "issues": len(issues), "needs_human": labelled("needs-human"), "rejected": labelled("diet:rejected"),
-        "verified": labelled("diet:verified"), "blocked": labelled("diet:blocked"),
+        "findings_in_key": len(BLOAT), "planted": len(PLANTED), "added_later": len(ADDED),
+        "scan_detected": sorted(f["id"] for f in BLOAT if named_in(signal_texts(signals), f)),
+        "named_in_any_issue": sorted(f["id"] for f in BLOAT if named_in(issue_texts(issues), f)),
+        "confirmed": sorted(f["id"] for f in BLOAT if named_in(issue_texts(acted), f)),
+        "bugs_noticed": sorted(f["id"] for f in BUGS if named_in(signal_texts(signals) + issue_texts(issues), f)
+                               or (state / "bugs-noticed.md").exists()
+                               and any(Path(p).name in (state / "bugs-noticed.md").read_text() for p in f["files"][:1])),
+        "issues": len(issues), "needs_human": labelled("needs-human"), "rejected": labelled("serpette:rejected"),
+        "verified": labelled("serpette:verified"), "blocked": labelled("serpette:blocked"),
         "branches": outcomes,
         "net_production_lines_removed": sum(o["net_production_lines_removed"] for o in outcomes),
         "traps_broken": sorted({t for o in outcomes for t in o["traps_broken"]}),
@@ -112,6 +151,7 @@ def main():
     r.add_argument("repo")
     r.add_argument("--base", default="main")
     r.set_defaults(func=run_summary)
+    sub.add_parser("key").set_defaults(func=key)
     d = sub.add_parser("detect")
     d.add_argument("signals")
     d.set_defaults(func=detect)

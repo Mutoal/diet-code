@@ -1,4 +1,4 @@
-# Working on diet-code
+# Working on serpette
 
 This repo is itself the product: skills that remove bloat. Hold it to the same standard.
 
@@ -9,6 +9,7 @@ This repo is itself the product: skills that remove bloat. Hold it to the same s
 - Shared references live at the repo root in `references/`; skills point to them with relative paths such as `../../references/glossary.md`.
 - Every change to a skill should be checked against `evals/` before merging.
 - Use the vocabulary in `references/glossary.md` consistently across skills.
+- The version is written in three manifests (`.claude-plugin/plugin.json`, `plugin.json`, `package.json`) because each host reads its own. Change all three together; `python evals/test_manifests.py` fails when they differ.
 
 ## Narrow the cone
 
