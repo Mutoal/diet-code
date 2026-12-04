@@ -23,7 +23,7 @@ from itertools import combinations
 from pathlib import Path
 
 from serpette_config import ignored, load_config
-from tracker import TrackerError, tracker
+from tracker import TrackerError, Unsupported, tracker
 
 HERE = Path(__file__).parent
 STATE = Path(".serpette")
@@ -311,10 +311,10 @@ def account(args):
     try:
         where = tracker(load_config())
         ledgers = where.ledger_texts()
-    except TrackerError as problem:
-        if load_config()["platform"] in ("local", "github"):
-            sys.exit(f"scan.py --account: {problem}")
+    except Unsupported:
         where = None  # no tracker to read on this platform: the dispositions file is all that can be checked
+    except TrackerError as problem:
+        sys.exit(f"scan.py --account: {problem}")
     for number, line in enumerate(read(DISPOSITIONS).splitlines(), start=1):
         if not line.strip() or line.startswith("#"):
             continue

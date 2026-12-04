@@ -4,7 +4,8 @@ backlog.py, change_budget.py and scan.py hold the rules and ask a tracker for th
 rules are the same on every platform. Both trackers give:
 
   issues()                     dicts with id, title, labels, state (open or closed), parent, body
-  pulls(base)                  dicts with issue, branch, status (open, merged, declined or missing),
+  pulls(base)                  dicts with issue, branch, base, status (open, merged, declined, elsewhere
+                               or missing),
                                files (open pulls) and fresh (merged, and something is still to close)
   reviewed(issue_id)           a verifier has left a review
   mark_merged(pull)            remember that a person merged it
@@ -25,16 +26,16 @@ import tempfile
 from pathlib import Path
 
 STATE = Path(".serpette")
-# Every label a finding carries at some stage. GitHub is asked for each in turn, which needs no search index.
-LABELS = ["serpette:hypothesis", "serpette:confirmed", "serpette:planned", "serpette:specified", "serpette:in-progress",
-          "serpette:verified", "serpette:blocked", "serpette:needs-human", "serpette:rejected", "serpette:ledger",
-          "serpette:step"]
 PARENT = re.compile(r"\A\s*Part of #(\d+)")
 CLOSES = re.compile(r"(?i)\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#(\d+)")
 
 
 class TrackerError(Exception):
     pass
+
+
+class Unsupported(TrackerError):
+    """The platform has no tracker these scripts can read. Not a failure of one that they can."""
 
 
 def git(*args):
@@ -75,7 +76,6 @@ def set_field(item, key, value):
 
 
 class Local:
-    name = "local"
     problems = ()
 
     def issues(self):
@@ -169,7 +169,6 @@ class GitHub:
     """Issues are those carrying a serpette: label. A pull is a pull request from a `serpette/` branch,
     and belongs to the issue its body closes. A sub-issue starts its body with `Part of #N`, and a Mikado
     step with no stage of its own is labelled `serpette:step` so that it is found at all."""
-    name = "github"
 
     def __init__(self):
         self.problems, self._issues, self._pulls, self._detail = [], None, None, {}
@@ -177,7 +176,9 @@ class GitHub:
     def issues(self):
         if self._issues is None:
             found = {}
-            for label in LABELS:
+            # Asked label by label: the search index can lag behind an issue opened a moment ago.
+            labels = [l["name"] for l in json.loads(gh("label", "list", "--limit", "1000", "--json", "name"))]
+            for label in sorted(l for l in labels if l.startswith("serpette:")):
                 rows = json.loads(gh("issue", "list", "--label", label, "--state", "all", "--limit", "1000",
                                      "--json", "number,title,body,labels,state"))
                 for row in rows:
@@ -189,13 +190,14 @@ class GitHub:
             self._issues = [found[number] for number in sorted(found)]
         return self._issues
 
-    def pulls(self, base):
+    def pulls(self, base=None):
         if self._pulls is not None:
             return self._pulls
         rows = json.loads(gh("pr", "list", "--state", "all", "--limit", "1000", "--json",
                              "number,headRefName,baseRefName,state,body,closingIssuesReferences,mergeCommit,"
                              "additions,deletions"))
         still_open = {i[key] for i in self.issues() if i["state"] == "open" for key in ("id", "parent")}
+        base = git("rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
         pulls = []
         for row in sorted(rows, key=lambda r: r["number"]):
             if not row["headRefName"].startswith("serpette/"):
@@ -203,8 +205,12 @@ class GitHub:
             named = [str(r["number"]) for r in row.get("closingIssuesReferences") or []] \
                 or CLOSES.findall(row.get("body") or "")
             status = {"MERGED": "merged", "OPEN": "open"}.get(row["state"], "declined")
+            if status == "merged" and row["baseRefName"] != base:
+                status = "elsewhere"  # not in the base branch, so not done; a person chose this, so not ours to redo
+                self.problems.append(f"pull {row['number']} ({row['headRefName']}) was merged into "
+                                     f"{row['baseRefName']}, not {base}: its finding is left alone")
             pull = {"number": row["number"], "issue": named[0] if named else "", "branch": row["headRefName"],
-                    "status": status, "fresh": status == "merged" and bool(named) and named[0] in still_open,
+                    "base": row["baseRefName"], "status": status, "fresh": status == "merged" and bool(named) and named[0] in still_open,
                     "lines": row["additions"] + row["deletions"], "commit": (row.get("mergeCommit") or {}).get("oid")}
             if not named and status == "open":
                 self.problems.append(f"pull {row['number']} ({row['headRefName']}) names no issue: "
@@ -221,7 +227,7 @@ class GitHub:
         return self._detail[number]
 
     def reviewed(self, issue_id):
-        return any(self._view(p["number"])["reviews"] for p in self.pulls(None)
+        return any(self._view(p["number"])["reviews"] for p in self.pulls()
                    if p["issue"] == issue_id and p["status"] == "open")
 
     def mark_merged(self, pull):
@@ -241,7 +247,7 @@ class GitHub:
 
     def own_merged_lines(self, since):
         inside = lambda commit, tip: git("merge-base", "--is-ancestor", commit, tip).returncode == 0  # noqa: E731
-        return sum(p["lines"] for p in self.pulls(None)
+        return sum(p["lines"] for p in self.pulls()
                    if p["status"] == "merged" and p["commit"] and inside(p["commit"], "HEAD")
                    and not inside(p["commit"], since))
 
@@ -261,4 +267,4 @@ def tracker(config):
         return Local()
     if config["platform"] == "github":
         return GitHub()
-    raise TrackerError(f"earlier findings are read on the local and github platforms only; platform is {config['platform']}")
+    raise Unsupported(f"earlier findings are read on the local and github platforms only; platform is {config['platform']}")

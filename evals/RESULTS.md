@@ -311,8 +311,8 @@ After moving the scripts and references into `skills/serpette-run/` (commit `4e7
 
 `scripts/backlog.py`, the change budget's discount for serpette's own merged branches and `scripts/scan.py --account` stopped at `platform: local`, and the workflow template failed on an import before any model call and kept no state, so every scheduled run would have been a full run. The rules now sit above a tracker (`scripts/tracker.py`) with a local and a GitHub side, and `scripts/run_state.py` keeps the state on its own branch.
 
-No model run and no real GitHub repository: `evals/test_backlog.py` builds one situation on both trackers and holds both to the same assertions (9 shared checks, 8 for what only GitHub has, 3 for saved state), with `gh` replaced by a stand-in.
+No model run and no real GitHub repository: `evals/test_backlog.py` builds one situation on both trackers and holds both to the same assertions (10 shared checks, 11 for what only GitHub has, 3 for saved state), with `gh` replaced by a stand-in.
 
-Decided where GitHub offers something the local tracker lacks: a pull request closed without merging makes its finding `declined`, which no run works on or closes. A Mikado step is labelled `serpette:step`, because an issue with no `serpette:` label cannot be found by rule.
+Decided where GitHub offers something the local tracker lacks: a pull request closed without merging makes its finding `declined`, which no run works on or closes. A pull request merged into a branch other than the base is held the same way. A Mikado step is labelled `serpette:step` and starts with `Part of #N`, because an issue with no `serpette:` label cannot be found by rule; the GitHub sub-issue link is not read.
 
 Limits: the stand-in answers as `gh` 2.83 does for this repository; pagination past 1,000 issues or pull requests, rate limits and permissions are untested. Whether phases write `Part of #N`, `Closes #N` and the step label as the platform file asks is a matter for a model run.

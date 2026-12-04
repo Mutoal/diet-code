@@ -68,9 +68,8 @@ def save(remote):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=["restore", "save"])
-    parser.add_argument("--remote", default="origin")
     args = parser.parse_args()
-    (restore if args.command == "restore" else save)(args.remote)
+    (restore if args.command == "restore" else save)("origin")
 
 
 if __name__ == "__main__":

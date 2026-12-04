@@ -38,7 +38,10 @@ def main():
     kind, verb, rest = args[0], args[1], args[2:]
     number = int(rest[0]) if rest and rest[0].isdigit() else None
     find = lambda rows: next(r for r in rows if r["number"] == number)  # noqa: E731
-    if (kind, verb) == ("issue", "list"):
+    if (kind, verb) == ("label", "list"):
+        names = sorted({l["name"] for i in issues for l in i["labels"]} | {"bug", "serpette:questions"})
+        print(json.dumps([{"name": name} for name in names]))
+    elif (kind, verb) == ("issue", "list"):
         wanted = option(rest, "--label")
         print(json.dumps([pick(i, rest) for i in issues if wanted in [l["name"] for l in i["labels"]]]))
     elif (kind, verb) == ("issue", "view"):

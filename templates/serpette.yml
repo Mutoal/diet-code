@@ -20,8 +20,7 @@ permissions:
 
 env:
   GH_TOKEN: ${{ github.token }} # the scripts read issues and pull requests with the gh CLI
-  SERPETTE_REF: main # pin to a release tag or a commit to control when you take a new version
-  SERPETTE_SCRIPTS: ${{ runner.temp }}/serpette/skills/serpette-run/scripts
+  SERPETTE_REF: main # a branch, a tag or a full commit id. Pin a commit to control when you take a new version
 
 jobs:
   serpette:
@@ -32,7 +31,18 @@ jobs:
           fetch-depth: 0
 
       - name: Get the serpette scripts
-        run: git clone --quiet --depth 1 --branch "$SERPETTE_REF" https://github.com/Mutoal/serpette.git "$RUNNER_TEMP/serpette"
+        run: |
+          git init --quiet "$RUNNER_TEMP/serpette"
+          git -C "$RUNNER_TEMP/serpette" fetch --quiet --depth 1 https://github.com/Mutoal/serpette.git "$SERPETTE_REF"
+          git -C "$RUNNER_TEMP/serpette" checkout --quiet FETCH_HEAD
+          echo "SERPETTE_SCRIPTS=$RUNNER_TEMP/serpette/skills/serpette-run/scripts" >> "$GITHUB_ENV"
+
+      # The index of the whole codebase is what an incremental run compares changed files with. It can be rebuilt.
+      - uses: actions/cache@v4
+        with:
+          path: .serpette/index
+          key: serpette-index-${{ github.sha }}
+          restore-keys: serpette-index-
 
       - name: Decide run type (no model call)
         id: budget

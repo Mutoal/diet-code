@@ -156,6 +156,12 @@ class Rules:
         self.write(".serpette/config.yaml", f"platform: {self.platform}\nchange_threshold_lines: 5\nquiet_day_backlog: 1\n")
         self.assertEqual(self.run_script("change_budget.py"), "backlog")
 
+    def test_ledger_that_cannot_be_read_by_rule_is_a_problem(self):
+        self.rewrite(1, "## Queue", "## Later")
+        self.assertIn("has no `## Queue` section", self.run_script("backlog.py")["problems"][0])
+        self.label(3, "serpette:ledger")
+        self.assertRegex(self.run_script("backlog.py")["problems"][0], r"2 open ledger issues \(0*1, 0*3\)")
+
     def test_books_balance_only_when_the_issue_names_the_signal(self):
         self.write(".serpette/signals.json", json.dumps([
             {"id": "S-aaaa1111", "kind": "dead-code", "locations": ["app/a.py"], "evidence": "unused"},
@@ -198,6 +204,10 @@ class LocalTracker(Rules, Base):
 
     def review(self, number):
         self.write(f".serpette/reviews/{number:03d}.md", "approved\n")
+
+    def rewrite(self, number, old, new):
+        path = next((self.repo / ".serpette/issues").glob(f"{number:03d}-*.md"))
+        path.write_text(path.read_text().replace(old, new))
 
     def writes(self):
         return {str(p): p.read_text() for p in sorted((self.repo / ".serpette").rglob("*.md"))}
@@ -249,6 +259,9 @@ class GitHubTracker(Rules, Base):
         self.edit(lambda d: next(p for p in d["pulls"] if p["closingIssuesReferences"] == [{"number": number}])
                   ["reviews"].append({"state": "COMMENTED"}))
 
+    def rewrite(self, number, old, new):
+        self.edit(lambda d: [i.update(body=i["body"].replace(old, new)) for i in d["issues"] if i["number"] == number])
+
     def writes(self):
         calls = [json.loads(line) for line in self.log.read_text().splitlines()]
         return [c for c in calls if c[1] in ("close", "edit", "create")]
@@ -269,6 +282,8 @@ class GitHubTracker(Rules, Base):
         out = self.run_script("backlog.py", "take", "--run-type", "full")
         self.assertEqual(self.numbers(out["declined"]), [3])
         self.assertNotIn(3, self.numbers(out["work"]))
+        self.assertEqual([c[:2] for c in self.writes()], [["issue", "create"], ["issue", "edit"]],
+                         "only the two queue items promoted into the free slots are written")
         self.assertEqual(self.issue(3), {"state": "open", "labels": ["serpette:confirmed"], "text": "Body\n"})
 
     def test_pull_that_names_no_issue_is_a_problem_and_still_counts_as_waiting(self):
@@ -277,6 +292,29 @@ class GitHubTracker(Rules, Base):
         self.assertRegex(out["problems"][0], r"pull 6 \(serpette/fast-code\) names no issue")
         self.assertEqual([q["title"] for q in out["queue_waiting_on_branch"]], ["Copy in b.py"])
 
+    def test_closed_pull_that_names_no_issue_does_not_hide_the_tracker(self):
+        for how in ("merged", "declined"):
+            self.build(ISSUES, [(None, f"serpette/fast-{how}", "app/c.py", how)])
+            out = self.run_script("backlog.py")
+            self.assertEqual((self.numbers(out["in_flight"]), out["ledger"]), ([2, 4, 3], ["1"]), how)
+            self.assertEqual(len(out["queue"]), 2, how)
+            self.git("reset", "-q", "--hard", self.start)
+
+    def test_pull_merged_into_another_branch_is_not_done(self):
+        self.edit(lambda d: d["pulls"][0].update(baseRefName="release"))
+        out = self.run_script("backlog.py")
+        self.assertEqual((out["merged_now"], self.issue(2)["state"]), ([], "open"))
+        self.assertIn("was merged into release, not main", out["problems"][0])
+        self.assertNotIn(2, self.numbers(out["in_flight"]))
+
+    def test_promotion_is_one_create_and_one_ledger_edit(self):
+        self.run_script("backlog.py", "take", "--run-type", "full")
+        calls = [c for c in self.writes() if c[1] != "close"]
+        self.assertEqual([c[:2] for c in calls], [["issue", "create"], ["issue", "edit"]])
+        self.assertEqual(calls[0][calls[0].index("--title") + 1], "Dead helper in a.py")
+        self.assertEqual(calls[0][calls[0].index("--label") + 1], "serpette:hypothesis")
+        self.assertEqual(calls[1][2], "1")
+
     def test_other_peoples_pulls_are_ignored(self):
         self.edit(lambda d: [p.update(headRefName="feature/" + p["headRefName"]) for p in d["pulls"]])
         out = self.run_script("backlog.py")
@@ -284,12 +322,14 @@ class GitHubTracker(Rules, Base):
 
     def test_gh_that_fails_is_a_refusal_not_a_guess(self):
         self.env["STUB_GH_FAIL"] = "gh: To get started with GitHub CLI, please run: gh auth login"
-        self.assertIn("gh issue list failed: gh: To get started", self.run_script("backlog.py", code=1))
+        self.assertIn("gh label list failed: gh: To get started", self.run_script("backlog.py", code=1))
         self.assertIn("gh issue list failed", self.run_script("scan.py", "--account", code=1))
         self.write(".serpette/config.yaml", "platform: github\nchange_threshold_lines: 3\n")
         self.write(".serpette/state.json", json.dumps({"last_run_commit": self.start, "last_full_run_date": TODAY}))
         self.assertEqual(self.run_script("change_budget.py"), "incremental")
         self.assertIn("own merged lines not left out", self.stderr)
+        self.write(".serpette/config.yaml", "platform: github\n")
+        self.assertIn("change_budget.py: gh label list failed", self.run_script("change_budget.py", code=1))
 
     def test_gh_not_installed_is_a_refusal(self):
         git_only = Path(self.tmp.name) / "git-only"

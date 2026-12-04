@@ -81,18 +81,19 @@ def survey(write):
                 where.mark_merged(pull)
                 for issue in issues:
                     if issue.get("state") == "open" and number in (issue.get("id"), issue.get("parent")):
-                        where.close(issue, f"{branch} is merged into {base}. Closed.")
+                        where.close(issue, f"{branch} is merged into {pull.get('base') or base}. Closed.")
         elif pull["status"] == "open":
             changed = pull["files"]
             busy.update({f: branch for f in changed if not f.endswith(".md")})  # docs are docs-sync's, and merge easily
             out["waiting_for_merge"].append({"issue": number, "branch": branch, "files": changed})
         elif pull["status"] == "declined":
             out["declined"].append({"issue": number, "branch": branch})
-    has_pull = {p["issue"] for p in pulls}
-    done = {p["issue"] for p in pulls if p.get("status") == "merged"}
-    # A person closed the pull without merging and no other pull took its place: theirs to decide, not a run's.
-    declined = {p["issue"] for p in pulls if p["status"] == "declined"} \
-        - {p["issue"] for p in pulls if p["status"] in ("open", "merged")}
+    # A pull that names no issue says nothing about any issue: "" would match every issue without a parent.
+    named = lambda *statuses: {p["issue"] for p in pulls if p["issue"] and (not statuses or p["status"] in statuses)}  # noqa: E731
+    has_pull, done = named(), named("merged")
+    # A person closed the pull without merging, or merged it somewhere else, and no other pull took its place:
+    # theirs to decide, not a run's.
+    declined = named("declined", "elsewhere") - named("open", "merged")
     out["declined"] = [d for d in out["declined"] if d["issue"] in declined]
 
     opened = [i for i in issues if i.get("state") == "open" and i.get("id") not in done

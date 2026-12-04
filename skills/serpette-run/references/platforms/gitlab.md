@@ -16,4 +16,4 @@ Questions for a person work as in `github.md`: one issue labelled `serpette:ques
 
 Labels and permissions are the same as in `github.md`.
 
-Not yet on GitLab: `scripts/backlog.py` refuses, the change budget does not leave out serpette's own merged branches, and `scripts/scan.py --account` checks the dispositions file only. List the `serpette:` issues with the command above and say in the summary that earlier findings were sorted by hand.
+Not yet on GitLab: `scripts/backlog.py` refuses, the change budget does not leave out serpette's own merged branches, and `scripts/scan.py --account` checks the dispositions file only. When `backlog.py` refuses here, list the `serpette:` issues with the command above, skip `backlog.py take`, work this run's new hypotheses only, and start the summary by saying that earlier findings were sorted by hand.

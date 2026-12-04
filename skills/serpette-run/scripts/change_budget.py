@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 
 from serpette_config import load_config
-from tracker import TrackerError, tracker
+from tracker import TrackerError, Unsupported, tracker
 
 STATE_DIR = Path(".serpette")
 STATE = STATE_DIR / "state.json"
@@ -41,9 +41,10 @@ def backlog_waiting(cfg):
     import backlog
     try:
         available = backlog.survey(write=True)[0]["available"]
-    except TrackerError as problem:
-        print(f"backlog not read: {problem}", file=sys.stderr)
+    except Unsupported:
         return False
+    except TrackerError as problem:  # a quiet day decided without the tracker would be a guess
+        sys.exit(f"change_budget.py: {problem}")
     print(f"backlog_available={available} quiet_day_backlog={cfg['quiet_day_backlog']}", file=sys.stderr)
     return available > 0 and cfg["quiet_day_backlog"] > 0
 
