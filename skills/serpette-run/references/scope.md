@@ -24,11 +24,11 @@ A neighbour is a file that changes together with a touched file, or that the ind
 
 ## Reach: where code may change
 
-A rule, not a setting. With `touched`: the touched files, never the neighbours. With `area`: the area. With `all`: every file. When `owner` is set and the repository has an ownership file (`CODEOWNERS`), any file that file gives to someone else is taken out. A file the run adds is in reach where it would have been had it existed, and a lock file goes with the manifest beside it.
+A rule, not a setting. With `touched`: the files the person committed to, never the neighbours and never a file whose work is still uncommitted. With `area`: the area. With `all`: every file. When `owner` is set and the repository has an ownership file (`CODEOWNERS`), any file that file gives to someone else is taken out. A file the run adds is in reach where it would have been had it existed, and a lock file goes with the manifest beside it.
 
 - The fast lane holds an item outside the reach.
 - The ranking marks each candidate `inside`, `crosses` or `outside`, with the owners of the outside files.
-- `python scripts/scope.py check <branch>` fails a branch that changes a file outside the reach. The implementer runs it before opening a pull request and the verifier runs it again.
+- `python scripts/scope.py check <branch> --base <base>` fails a branch that changes a file outside the reach, judged from the base branch so that the branch's own commits cannot widen it. The implementer runs it before opening a pull request and the verifier runs it again.
 - A confirmed finding that crosses the reach is labelled `serpette:outside-reach` and listed for its owners. Owners are written in backticks: serpette names people and never notifies them.
 
 ## Profiles

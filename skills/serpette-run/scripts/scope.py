@@ -34,8 +34,9 @@ def git(*args):
     return subprocess.run(["git", *args], capture_output=True, text=True).stdout
 
 
-def tracked(config):
-    return [p for p in git("ls-files").splitlines() if not ignored(p, config)]
+def tracked(config, ref="HEAD"):
+    listing = git("ls-files") if ref == "HEAD" else git("ls-tree", "-r", "--name-only", ref)  # here: with work not yet committed
+    return [p for p in listing.splitlines() if not ignored(p, config)]
 
 
 def co_changes(files):
@@ -53,7 +54,7 @@ def pattern(text):
     """An ownership pattern as a regular expression. A pattern with no slash matches at any depth; any
     other is anchored at the root. A folder, or a path with no wildcard at its end, takes everything under it."""
     anchored = "/" in text.rstrip("/")
-    body = re.escape(text.strip("/")).replace(r"\*\*", ".*").replace(r"\*", "[^/]*").replace(r"\?", "[^/]")
+    body = re.escape(text.strip("/")).replace(r"\*\*/", "(?:.*/)?").replace(r"\*\*", ".*").replace(r"\*", "[^/]*").replace(r"\?", "[^/]")
     return re.compile(("^" if anchored else "(^|.*/)") + body + ("$" if text.endswith("/*") else "(/.*)?$"))
 
 
@@ -62,7 +63,7 @@ def ownership():
     for name in OWNER_FILES:
         if Path(name).is_file():
             rows = [line.split("#", 1)[0].split() for line in Path(name).read_text().splitlines()]
-            return [(pattern(row[0]), row[1:]) for row in rows if row]
+            return [(pattern(row[0]), [name.lower() for name in row[1:]]) for row in rows if row]  # hosts ignore case in names
     return None
 
 
@@ -74,14 +75,16 @@ def owners(path, rules):
     return found
 
 
-def touched(config, files):
+def touched(config, files, ref):
+    """(files the person committed to lately, files with work not yet committed). The second are read and
+    never changed: a branch cannot carry an edit to a file whose work is still on the person's desk."""
     me = git("config", "user.email").strip()
-    since, rest = f"{config['touched_days']} days ago", ["-F", f"--author={me}", "--name-only", "--format="]
+    since, rest = f"{config['touched_days']} days ago", ["-F", f"--author={me}", "--name-only", "--format=", ref]
     # As a filter: plain --since stops at the first older commit, and history is not always in date order.
     log = subprocess.run(["git", "log", f"--since-as-filter={since}", *rest], capture_output=True, text=True)
     mine = (log.stdout if log.returncode == 0 else git("log", f"--since={since}", *rest)).splitlines() if me else []
     working = [line[3:].split(" -> ")[-1].strip('"') for line in git("status", "--porcelain").splitlines() if not line.startswith("??")]
-    return sorted(set(mine + working) & set(files))
+    return sorted(set(mine) & set(files)), sorted(set(working) & set(files))
 
 
 def neighbours(config, files, mine):
@@ -116,21 +119,23 @@ def combination_problems(config, rules):
     return found
 
 
-def resolve(config=None):
-    """The scope of this run. `vision_set` and `reach_set` are sets of paths, or None for every file;
-    `reaches(path)` also answers for a file that does not exist yet."""
+def resolve(config=None, ref="HEAD"):
+    """The scope of this run, as seen from `ref` (the base branch, when a work branch is being judged).
+    `vision_set` and `reach_set` are sets of paths, or None for every file; `reaches(path)` also answers
+    for a file that does not exist yet."""
     config = config or load_config()
-    files, rules = tracked(config), ownership()
+    files, rules = tracked(config, ref), ownership()
     out = {"profile": config["profile"], "vision": config["vision"], "action": config["action"], "platform": config["platform"],
            "scope_name": config["scope_name"], "touched": [], "neighbours": [], "problems": combination_problems(config, rules),
            "files": files, "rules": rules}
-    ours = set(config["owner"])
+    ours = {name.lower() for name in config["owner"]}
     theirs = lambda path: bool(ours and owners(path, rules) and not ours & set(owners(path, rules)))  # noqa: E731
     if config["vision"] == "touched":
-        out["touched"] = touched(config, files)
+        committed, working = touched(config, files, ref)
+        out["touched"] = sorted(set(committed + working))
         out["neighbours"] = neighbours(config, files, out["touched"]) if out["touched"] else []
         vision = set(out["touched"]) | set(out["neighbours"])
-        inside = lambda path: path in out["touched"] or path not in files  # noqa: E731  (a new file is the run's own)
+        inside = lambda path: path in committed or path not in files  # noqa: E731  (a new file is the run's own)
     elif config["vision"] == "area" and config["scope"]:
         inside = lambda path: any(path == e.rstrip("/") or path.startswith(e.rstrip("/") + "/") for e in config["scope"])  # noqa: E731
         vision = {p for p in files if inside(p)}
@@ -144,6 +149,9 @@ def resolve(config=None):
     out["reaches"] = lambda path: inside(path) and not theirs(path)
     whole = vision is None and not (ours and rules)
     out.update(vision_set=vision, reach_set=None if whole else {p for p in files if out["reaches"](p)})
+    if config["vision"] != "touched" and config["action"] != "report" and out["reach_set"] == set() and not out["problems"]:
+        out["problems"].append(f"action is `{config['action']}` but there is no file in reach: every file in the vision belongs to "
+                               f"someone other than {config['owner']}. Set `action` to report, or correct `scope` or `owner`")
     return out
 
 
@@ -157,19 +165,36 @@ def in_vision(path, scope):
     return scope["vision_set"] is None or path in scope["vision_set"]
 
 
+def named(path, rules):
+    """The owners of a file, for a message."""
+    return ", ".join(owners(path, rules)) or "no owner named"
+
+
 def show(scope):
     listed = lambda files: "all" if files is None else sorted(files)  # noqa: E731
     return {**{k: scope[k] for k in ("profile", "vision", "action", "platform", "scope_name", "touched", "neighbours")},
             "vision_files": listed(scope["vision_set"]), "reach_files": listed(scope["reach_set"])}
 
 
-def check(scope, branch, base):
-    changed = git("diff", "--name-only", f"{base}...{branch}").splitlines()
+def check(branch, base):
+    """Judged from the base branch: what the work branch itself commits must not widen what it may change."""
+    here = git("rev-parse", "--abbrev-ref", "HEAD").strip()
+    base = base or here
+    if base == branch:
+        print(f"{branch} is checked out, so there is nothing to compare it with: pass --base <the branch it was cut from>", file=sys.stderr)
+        sys.exit(2)
+    diff = subprocess.run(["git", "diff", "--name-only", "--no-renames", f"{base}...{branch}"], capture_output=True, text=True)
+    if diff.returncode != 0:  # an unknown branch is not a branch that changes nothing
+        print(f"cannot compare {branch} with {base}: {(diff.stderr.strip().splitlines() or ['git diff failed'])[0]}", file=sys.stderr)
+        sys.exit(2)
+    scope = resolve(ref=base)
+    refuse_unusable(scope)
+    changed = diff.stdout.splitlines()
     beside = lambda lock: any(Path(p).parent == Path(lock).parent and scope["reaches"](p) for p in changed if p != lock)  # noqa: E731
     outside = [p for p in changed if not scope["reaches"](p) and not (Path(p).name in LOCKS and beside(p))]
     if outside:
-        named = [f"{p} ({', '.join(owners(p, scope['rules'])) or 'no owner named'})" for p in outside]
-        sys.exit(f"{branch} changes files outside the reach of this run: {'; '.join(named)}. "
+        sys.exit(f"{branch} changes files outside the reach of this run: "
+                 f"{'; '.join(f'{p} ({named(p, scope['rules'])})' for p in outside)}. "
                  "Take those changes out; a finding that needs them belongs to their owner.")
     print(json.dumps({"branch": branch, "base": base, "changed": len(changed), "outside": outside}, indent=2))
 
@@ -186,11 +211,11 @@ def main():
         rules = ownership()
         print(json.dumps({"ownership_file": rules is not None, "owners": {f: owners(f, rules) for f in args.files}}, indent=2))
         return
-    scope = resolve()
-    refuse_unusable(scope)
     if args.command == "check":
-        check(scope, args.branch, args.base or git("rev-parse", "--abbrev-ref", "HEAD").strip())
+        check(args.branch, args.base)
     else:
+        scope = resolve()
+        refuse_unusable(scope)
         print(json.dumps(show(scope), indent=2))
 
 

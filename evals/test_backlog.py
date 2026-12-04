@@ -317,6 +317,13 @@ class GitHubTracker(Rules, Base):
         self.assertIn("- [x] B:", (self.repo / ".serpette/questions.md").read_text())
         self.assertEqual(self.writes(), [], "reading answers writes nothing to the tracker")
 
+    def test_a_named_scope_reads_its_own_questions_issue(self):
+        qid = self.ask(tick="B")
+        self.write(".serpette/config.yaml", "profile: solo\nplatform: github\nscope_name: payments\n")
+        self.assertEqual(self.run_script("questions.py", "status")["findings"], [], "that issue and finding belong to no named scope")
+        self.scoped("payments", 3, 9)
+        self.assertEqual(self.run_script("questions.py", "status")["findings"], [{"finding": "3", "action": "replan", "questions": [qid]}])
+
     def test_an_answer_given_in_a_comment_is_seen_too(self):
         self.ask(comment="A")
         self.assertEqual(self.run_script("questions.py", "status")["findings"][0]["action"], "close")

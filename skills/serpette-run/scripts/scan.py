@@ -19,7 +19,6 @@ import subprocess
 import sys
 import tempfile
 from collections import Counter, defaultdict
-from itertools import combinations
 from pathlib import Path
 
 from scope import co_changes, refuse_unusable, resolve

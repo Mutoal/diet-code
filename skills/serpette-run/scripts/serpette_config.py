@@ -51,7 +51,7 @@ DEFAULTS = {
 def _value(text):
     text = text.strip()
     if text.startswith("[") and text.endswith("]"):
-        return [item.strip() for item in text[1:-1].split(",") if item.strip()]
+        return [item.strip().strip("\"'") for item in text[1:-1].split(",") if item.strip()]
     return int(text) if text.isdigit() else text.strip("\"'")
 
 
@@ -76,6 +76,9 @@ def load_config():
             if not isinstance(config.get(key), dict):
                 config[key] = {}
     config.update({key: value for key, value in PROFILES.get(config["profile"], {}).items() if key not in top})
+    for key, default in DEFAULTS.items():  # one name written without brackets is still a list of one
+        if isinstance(default, list) and not isinstance(config[key], list):
+            config[key] = [str(config[key])]
     everywhere = config["models"].pop("all", None)  # one line for every phase the file does not name itself
     if everywhere:
         config["models"].update({phase: everywhere for phase in DEFAULTS["models"] if ("models", phase) not in named})

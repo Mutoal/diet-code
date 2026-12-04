@@ -221,7 +221,8 @@ def needs_human(arg):
 
 
 def on_github():
-    return GitHub() if load_config()["platform"] == "github" else None
+    config = load_config()
+    return GitHub(config["scope_name"]) if config["platform"] == "github" else None
 
 
 def cmd_status(args):

@@ -105,6 +105,7 @@ def write_ranking():
         outside = [f for f in c["files"] if not scope["reaches"](f)]
         c["reach"] = "inside" if not outside else "crosses" if len(outside) < len(c["files"]) else "outside"
         c["outside"] = [{"file": f, "owners": owners(f, scope["rules"])} for f in outside]
+        c["owners"] = {f: owners(f, scope["rules"]) for f in c["files"]} if scope["rules"] else {}
     RANKING.write_text(json.dumps(ranking, indent=1) + "\n")
     print("rank  disagree  parts  sources  files  kind                name")
     for c in ranking:

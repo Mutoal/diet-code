@@ -377,3 +377,22 @@ Found while building: under `mine` the fast lane can remove little, because it o
 
 Not measured: every skill-text change (the orchestrator following a shorter plan, the triager writing the `Reach:` line, the implementer and verifier running the reach check, the scope label on issues). The ownership patterns cover folders, `*` and `**`; a pattern with a character class or an escaped space is not handled.
 
+### Review of the modes
+
+Two reviewers, one against the repository's rules and one against issue #11. Fixed, each with a check:
+
+- The reach check compared a checked-out branch with itself and passed; under `touched` the run's own commit, or an uncommitted edit, made a colleague's file count as touched; a branch that does not exist passed; a file moved out of another team's folder was not seen. The check now refuses without a base, judges from the base branch, fails on an unknown branch and lists both ends of a move. Uncommitted work is read and is not in reach.
+- A named scope read the questions issue and waiting findings of no scope.
+- An area in which every file belongs to someone else was accepted with a full plan. It is refused unless the action is `report`.
+- `owner` written as one name, in quotes or in another case emptied the reach without a word.
+- Ownership patterns `**/name` and `/a/**/b` did not match at the top level.
+- The settings script refused every change to a file that was already inconsistent, and crashed on an unknown profile.
+- The ranking names the owners of every file of a candidate, not only those outside the reach; the summary starts with what the run covered and says when the default profile is in use.
+
+Left as they are:
+
+- The `Reach: crosses` line, the `serpette:outside-reach` label and the scope label on issues are written by agents on instruction. An issue opened without its scope label is invisible to that scope, and no script repairs it.
+- Files held by other people's open pull requests block only queued findings, as serpette's own branches do. A finding already part-way, a new hypothesis and the fast lane are not held.
+- `resolve()` is called by five scripts in a run and each call reads the git log and the index again.
+- The measured runs under `mine` and `team`.
+

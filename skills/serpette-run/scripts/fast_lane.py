@@ -21,7 +21,7 @@ import sys
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from scope import owners, resolve
+from scope import named, resolve
 from serpette_config import load_config
 from unused_deps import IMPORT_NAMES
 
@@ -317,8 +317,7 @@ def decide(args):
                 item.update(signals=ids, group=f"{part}-{'dependencies' if item['kind'] == 'dependency' else 'code'}")
                 waiting = [b for b in branches if b.endswith("fast-" + item["group"])]
                 if not scope["reaches"](item["path"]):
-                    named = ", ".join(owners(item["path"], scope["rules"])) or "no owner named"
-                    reason = f"outside the reach of this run ({named}): theirs to remove"
+                    reason = f"outside the reach of this run ({named(item['path'], scope['rules'])}): theirs to remove"
                 elif item["path"] in keep or item["name"] in keep:
                     reason = "listed in fast_lane_keep"
                 elif waiting:

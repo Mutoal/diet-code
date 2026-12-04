@@ -129,17 +129,19 @@ def current(key, config, lines, where):
 def default(key):
     block, _, name = key.partition(".")
     if key in PROFILES["mine"]:  # these three come from the profile in force
-        return PROFILES[load_config()["profile"]][key]
+        return PROFILES.get(load_config()["profile"], PROFILES["mine"])[key]
     return (DEFAULTS[block].get(name) if name else DEFAULTS[key])
 
 
 def write_checked(lines, before):
-    """Write, then make sure the settings still work together; put the file back when they do not."""
+    """Write, then make sure the change did not leave settings that cannot work together; put the file back
+    when it did. A problem that was there before is not held against the change: it may be the way out."""
+    already = combination_problems(load_config(), ownership())
     write(lines)
-    problems = combination_problems(load_config(), ownership())
+    problems = [p for p in combination_problems(load_config(), ownership()) if p not in already]
     if problems:
         write(before) if before else CONFIG.unlink()
-        refuse("refused, nothing was written: " + " ".join(problems))
+        refuse("refused, the file is as it was: " + " ".join(problems))
 
 
 def written(value):

@@ -48,7 +48,7 @@ Then run `python scripts/fast_lane.py`. It picks, by fixed rules, the removals t
 
 ## 5. Dispatch phases as separate sub-agents
 
-Run `python scripts/run_plan.py --run-type <type>`. It prints the settings and the ordered phases, each with its agent and model. Follow that output exactly: same order, the model it names for each agent, and no phase skipped unless its `when` says so. Docs-sync runs last on every run that got past triage, even when nothing was executed. The plan comes from a script so that two runs with the same config are set up the same way.
+Run `python scripts/run_plan.py --run-type <type>`. It prints the settings and the ordered phases, each with its agent and model. Follow that output exactly: same order, the model it names for each agent, and no phase skipped unless its `when` says so. When the plan lists docs-sync, it runs last on every run that got past triage, even when nothing was executed. The plan comes from a script so that two runs with the same config are set up the same way.
 
 The plan also says what this run covers: `vision` is where it reads, `action` what it may do, and `reach_files` how many files it may change (`references/scope.md`). The phases it lists are the only ones this run has. With `action: report` there is no change at all, and with `safe` only the fast lane changes code: do not add a phase the plan leaves out, however easy a fix looks, because the person chose how far a run may go before it started.
 
@@ -73,7 +73,7 @@ After triage, run `python scripts/scan.py --account` yourself. It checks that ev
 
 In Claude Code the agents ship with the plugin, each limited to the tools its phase needs. In other tools, start a fresh session per phase with the same inputs. The verifier must never share a session with the implementer.
 
-A confirmed finding whose issue has a line `Reach: crosses` touches code this run may not change: label it `serpette:outside-reach` and give it no plan. It is listed for its owners, who are named on that line.
+A confirmed finding whose issue has a line `Reach: crosses` touches code this run may not change: label it `serpette:outside-reach`, give it no plan, and add it to the ledger under `## Outside this scope` with the owners named on that line.
 
 A finding labelled `serpette:needs-human` is not specified or executed: its fix changes behaviour, and that is a person's call. The planner splits off any part that keeps behaviour as its own issue without that label, and that issue goes through specify, execute and verify like any other. The planner puts what a person must settle on the questions list.
 
@@ -93,9 +93,11 @@ If verification fails: label the issue `serpette:blocked`, stop dispatching exec
 
 ## Output
 
-Run `python scripts/questions.py status` again. Start the summary with its open questions, each as id, question and finding, worded as the script prints them, and say where to answer (the platform file names the place). Then say which answers this run picked up and what it did with each.
+Start with one line from the run plan: profile, vision and its number of files, action, files in reach, and the scope name if there is one; then the plan's `note` if it has one. "Nothing found" means nothing found there.
 
-Then one line from the run plan: profile, vision and its number of files, action, files in reach, and the scope name if there is one. "Nothing found" means nothing found there. Then a short summary: run type, what the fast lane removed and what it held (from `.serpette/fast_lane.json`), findings waiting for a person and branches waiting for a merge (from `backlog.py`), findings outside the reach with their owners (from `backlog.py` and the fast lane's held list), findings opened, PRs opened, anything blocked or carried over, net production lines removed (`scripts/net_lines.py`) and cost (`scripts/log_cost.py summary --run <date> --net-lines <n>`).
+Run `python scripts/questions.py status` again. Next come its open questions, each as id, question and finding, worded as the script prints them, and say where to answer (the platform file names the place). Then say which answers this run picked up and what it did with each.
+
+Then a short summary: run type, what the fast lane removed and what it held (from `.serpette/fast_lane.json`), findings waiting for a person and branches waiting for a merge (from `backlog.py`), findings outside the reach with their owners (from `backlog.py` and the fast lane's held list), findings opened, PRs opened, anything blocked or carried over, net production lines removed (`scripts/net_lines.py`) and cost (`scripts/log_cost.py summary --run <date> --net-lines <n>`).
 
 End with bugs noticed in passing, if any (see below).
 

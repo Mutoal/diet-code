@@ -215,6 +215,8 @@ class GitHub:
         rows = json.loads(gh("pr", "list", "--state", "all", "--limit", "1000", "--json",
                              "number,headRefName,baseRefName,state,body,closingIssuesReferences,mergeCommit,"
                              "additions,deletions"))
+        files = {row["number"]: [f["path"] for f in row.get("files") or []] for row in json.loads(
+            gh("pr", "list", "--state", "open", "--limit", "1000", "--json", "number,state,files")) if row.get("state", "OPEN") == "OPEN"}
         still_open = {number for i in self.issues() if i["state"] == "open" for number in (i["id"], step_of(i))}
         ours = {i["id"] for i in self.issues()}
         base = git("rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
@@ -226,7 +228,7 @@ class GitHub:
                 # A colleague's pull request, or another scope's: not ours to sort, but while it is open
                 # the files it changes are not ours to change either.
                 if row["state"] == "OPEN" and row["baseRefName"] == base:
-                    self._held.update({f["path"]: row["headRefName"] for f in self._view(row["number"])["files"]})
+                    self._held.update({path: row["headRefName"] for path in files.get(row["number"], [])})
                 continue
             status = {"MERGED": "merged", "OPEN": "open"}.get(row["state"], "declined")
             if status == "merged" and row["baseRefName"] != base:
@@ -240,7 +242,7 @@ class GitHub:
                 self.problems.append(f"pull {row['number']} ({row['headRefName']}) names no issue: "
                                      f"put `Closes #N` in its body")
             if status == "open":
-                pull["files"] = [f["path"] for f in self._view(row["number"])["files"]]
+                pull["files"] = files.get(row["number"], [])
             pulls.append(pull)
         self._pulls = pulls
         return pulls

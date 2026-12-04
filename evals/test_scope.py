@@ -94,7 +94,8 @@ class Mine(Base):
         out = self.run_script("scope.py")
         self.assertEqual(out["neighbours"], ["orders/totals.py", "orders/ledger.py"], "the near-copy first, then the file that changes with mine")
         self.assertEqual(out["vision_files"], sorted(out["touched"] + out["neighbours"]))
-        self.assertEqual(out["reach_files"], out["touched"])
+        self.assertEqual(out["reach_files"], ["payments/refund.py", "payments/totals.py"],
+                         "not the neighbours, and not the file whose work is still uncommitted")
 
     def test_neighbours_are_capped(self):
         self.write(".serpette/config.yaml", "max_neighbours: 1\n")
@@ -115,6 +116,18 @@ class Mine(Base):
         self.assertIn("@org/orders", refused, "it names who owns the file")
         self.branch("serpette/4-new", "payments/shared_dates.py")
         self.assertEqual(self.run_script("scope.py", "check", "serpette/4-new")["outside"], [], "a file the run adds is its own")
+
+    def test_the_check_is_not_fooled_by_where_it_is_run_from(self):
+        """Found in review: run from the work branch it compared the branch with itself, and the run's own
+        commit made a colleague's file count as touched."""
+        self.branch("serpette/2-theirs", "orders/totals.py")
+        self.git("stash", "-q")
+        self.git("checkout", "-q", "serpette/2-theirs")
+        self.assertIn("--base", self.run_script("scope.py", "check", "serpette/2-theirs", code=2))
+        self.assertIn("orders/totals.py", self.run_script("scope.py", "check", "serpette/2-theirs", "--base", "main", code=1))
+
+    def test_a_branch_that_does_not_exist_is_not_a_branch_that_changes_nothing(self):
+        self.assertIn("cannot compare", self.run_script("scope.py", "check", "serpette/no-such-branch", code=2))
 
     def test_a_lock_file_goes_with_its_manifest(self):
         self.commit({"payments/package-lock.json": "{}\n"}, COLLEAGUE, "2020-01-04T12:00:00")
@@ -173,9 +186,12 @@ class MineInARun(Base):
     def test_run_plan_says_what_the_run_covers(self):
         plan = self.run_script("run_plan.py")
         self.assertEqual({k: plan[k] for k in ("profile", "vision", "action", "vision_files", "reach_files", "scope_label")},
-                         {"profile": "mine", "vision": "touched", "action": "safe", "vision_files": 5, "reach_files": 3, "scope_label": ""})
+                         {"profile": "mine", "vision": "touched", "action": "safe", "vision_files": 5, "reach_files": 2, "scope_label": ""})
         self.write(".serpette/config.yaml", "profile: team\nscope: [payments/]\nscope_name: payments\n")
         self.assertEqual(self.run_script("run_plan.py")["scope_label"], "serpette:scope/payments")
+        self.assertNotIn("note", self.run_script("run_plan.py"))
+        (self.repo / ".serpette/config.yaml").unlink()
+        self.assertIn("profile: solo", self.run_script("run_plan.py")["note"], "the default changed: say so where it is seen")
 
     def test_ranking_marks_a_candidate_that_crosses_the_reach_and_names_the_owner(self):
         self.run_script("scan.py", "--full", "--no-tools")
@@ -183,6 +199,8 @@ class MineInARun(Base):
         ranking = json.loads((self.repo / ".serpette/ranking.json").read_text())
         copy = next(c for c in ranking if c["files"] == ["orders/totals.py", "payments/totals.py"])
         self.assertEqual((copy["reach"], copy["outside"]), ("crosses", [{"file": "orders/totals.py", "owners": ["@org/orders"]}]))
+        self.assertEqual(copy["owners"], {"orders/totals.py": ["@org/orders"], "payments/totals.py": ["@org/payments"]},
+                         "a report names the owners of every file, so it can be handed to the right team")
         self.write("d.json", json.dumps([{"rank": c["rank"], "decision": "investigate"} for c in ranking]))
         theirs = [c["rank"] for c in ranking if c["reach"] == "outside"]
         for rank in theirs:
@@ -232,11 +250,41 @@ class Team(Base):
         self.branch("serpette/5-new", "orders/new_helper.py")
         self.assertIn("orders/new_helper.py", self.run_script("scope.py", "check", "serpette/5-new", code=1), "a new file in another team's folder")
 
+    def test_moving_another_teams_file_into_our_folder_is_seen(self):
+        self.write(".serpette/config.yaml", self.config + "scope: [payments/]\n")
+        self.git("checkout", "-q", "-b", "serpette/8-move")
+        self.git("mv", "orders/api.py", "payments/api.py")
+        self.git("commit", "-q", "-m", "move", "--", "orders/api.py", "payments/api.py")
+        self.git("checkout", "-q", "main")
+        self.assertIn("orders/api.py", self.run_script("scope.py", "check", "serpette/8-move", code=1))
+
+    def test_an_area_where_nothing_may_be_changed_is_refused(self):
+        self.write(".serpette/config.yaml", "profile: team\nplatform: local\nscope: [orders/]\nowner: [@org/payments]\n")
+        self.assertIn("no file in reach", self.run_script("change_budget.py", code=2))
+        self.write(".serpette/config.yaml", "profile: team\nplatform: local\nscope: [orders/]\nowner: [@org/payments]\naction: report\n")
+        self.assertEqual(self.run_script("change_budget.py"), "full", "reading it is still allowed")
+
+    def test_owner_written_as_one_name_or_in_quotes_still_works(self):
+        for written in ("@org/payments", '["@org/payments"]', "'@org/payments'"):
+            self.write(".serpette/config.yaml", f"profile: team\nplatform: local\nowner: {written}\n")
+            self.assertEqual(len(self.run_script("scope.py")["reach_files"]), 4, written)
+
     def test_without_an_ownership_file_nothing_is_refused_on_ownership(self):
         self.git("rm", "-q", "CODEOWNERS")
         self.write(".serpette/config.yaml", self.config + "scope: [payments/]\n")
         out = self.run_script("scope.py")
         self.assertIn("payments/shared_rates.py", out["reach_files"])
+
+    def test_ownership_patterns_the_hosts_accept(self):
+        self.write("CODEOWNERS", "**/logs @Org/Ops\n/apps/**/x.js @org/web\ndocs/* @org/docs\n*.md @org/writers\n")
+        asked = ["logs/a.txt", "deep/logs/a.txt", "apps/x.js", "apps/a/b/x.js", "docs/a.txt", "docs/deep/a.txt", "deep/readme.md"]
+        self.assertEqual(self.run_script("scope.py", "owners", *asked)["owners"], {
+            "logs/a.txt": ["@org/ops"], "deep/logs/a.txt": ["@org/ops"], "apps/x.js": ["@org/web"], "apps/a/b/x.js": ["@org/web"],
+            "docs/a.txt": ["@org/docs"], "docs/deep/a.txt": [], "deep/readme.md": ["@org/writers"]})
+
+    def test_owner_names_are_compared_without_case(self):
+        self.write(".serpette/config.yaml", "profile: team\nplatform: local\nowner: [@ORG/Payments]\n")
+        self.assertEqual(len(self.run_script("scope.py")["reach_files"]), 4)
 
     def test_owners_of_a_file(self):
         out = self.run_script("scope.py", "owners", "payments/totals.py", "payments/shared_rates.py", "docs/notes.md")
@@ -258,6 +306,17 @@ class Profiles(Base):
             self.write(".serpette/config.yaml", config)
             self.assertIn(says, self.run_script("scope.py", code=2), config)
             self.assertIn(says, self.run_script("change_budget.py", code=2), config)
+
+    def test_settings_can_repair_a_file_that_is_already_wrong(self):
+        self.write(".serpette/config.yaml", "profile: team\n")  # written by hand: an area with nothing to say where
+        self.run_script("settings.py", "set", "max_deep_dives", "2")
+        self.run_script("settings.py", "set", "scope", "payments/")
+        self.run_script("settings.py", "set", "scope_name", "payments")
+        self.assertEqual(self.run_script("scope.py")["vision"], "area")
+        self.write(".serpette/config.yaml", "profile: everyone\n")
+        self.assertIn("profile", self.run_script("scope.py", code=2))
+        self.assertTrue(self.run_script("settings.py", "show")["settings"])
+        self.assertEqual(self.run_script("settings.py", "set", "profile", "solo")["now"], "solo")
 
     def test_settings_refuses_a_combination_before_writing_it(self):
         self.assertIn("scope", self.run_script("settings.py", "set", "vision", "area", code=2))
