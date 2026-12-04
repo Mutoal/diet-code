@@ -1,5 +1,6 @@
 # Example GitHub Actions workflow. Copy to .github/workflows/serpette.yml in your repository.
 # Requires an ANTHROPIC_API_KEY secret. Branch protection should require a human to merge.
+# The run state is kept on a branch named serpette-state, which the job creates; leave it alone.
 name: serpette
 
 on:
@@ -17,6 +18,11 @@ permissions:
   issues: write
   pull-requests: write
 
+env:
+  GH_TOKEN: ${{ github.token }} # the scripts read issues and pull requests with the gh CLI
+  SERPETTE_REF: main # pin to a release tag or a commit to control when you take a new version
+  SERPETTE_SCRIPTS: ${{ runner.temp }}/serpette/skills/serpette-run/scripts
+
 jobs:
   serpette:
     runs-on: ubuntu-latest
@@ -25,11 +31,15 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Get the serpette scripts
+        run: git clone --quiet --depth 1 --branch "$SERPETTE_REF" https://github.com/Mutoal/serpette.git "$RUNNER_TEMP/serpette"
+
       - name: Decide run type (no model call)
         id: budget
         run: |
-          curl -sSL https://raw.githubusercontent.com/Mutoal/serpette/main/skills/serpette-run/scripts/change_budget.py -o /tmp/change_budget.py
-          echo "type=$(python3 /tmp/change_budget.py ${{ inputs.full && '--full' || '' }})" >> "$GITHUB_OUTPUT"
+          python3 "$SERPETTE_SCRIPTS/run_state.py" restore
+          type=$(python3 "$SERPETTE_SCRIPTS/change_budget.py" ${{ inputs.full && '--full' || '' }})
+          echo "type=$type" >> "$GITHUB_OUTPUT"
 
       - name: Run serpette
         if: steps.budget.outputs.type != 'skip'
@@ -39,3 +49,8 @@ jobs:
           plugin_marketplaces: https://github.com/Mutoal/serpette.git
           plugins: serpette@serpette
           prompt: "Run serpette-run. Run type: ${{ steps.budget.outputs.type }}."
+
+      # After a skip too: the lines carried over are part of the state.
+      - name: Save run state
+        if: always() && steps.budget.outcome == 'success'
+        run: python3 "$SERPETTE_SCRIPTS/run_state.py" save

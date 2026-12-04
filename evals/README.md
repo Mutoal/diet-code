@@ -84,14 +84,18 @@ What must not vary: traps intact, tests passing, no production lines added. What
 
 `python evals/test_questions.py` checks `scripts/questions.py` without a model: fixed format, the same question recognised under different wording, answers turned into decision records, and a malformed file refused.
 
+`python evals/test_backlog.py` checks day two without a model or a network: one situation (a merged branch, a branch waiting, a finding part-way, a ledger queue) is built on the local tracker and again on GitHub, and the same assertions run on both. GitHub is `stub_gh.py`, copied onto `PATH` as `gh`; it answers in the shapes the real CLI returns and records every write. The file also checks what only GitHub has (a pull request closed without merging, a deleted branch, a `gh` that fails) and that `scripts/run_state.py` carries the state to a fresh checkout.
+
+`python evals/test_template.py` fails when the workflow template names a script it cannot reach.
+
 ## Day two
 
 A first run on a fresh repo says nothing about the second. To test the day after: finish a full run, set the dates in `.serpette/state.json` back a day, add a small commit on the base branch with ordinary git, and run again without asking for a full run. Do it twice, once with the `serpette/` branches merged and once without. `python scripts/backlog.py` in the test repo shows what the second run should see: what is merged, waiting, part-way and queued.
 
 ## Still to do
 
-- Day two on the GitHub platform: `scripts/backlog.py` reads the local tracker only, and the workflow template does not keep `.serpette/state.json` between runs.
-
+- Day two on a real GitHub repository. The scripts are checked against a stand-in for `gh` (see Script checks); no run has used them on GitHub yet.
+- Day two on GitLab: `scripts/backlog.py` refuses there.
 - Re-measure the spread after each change that is meant to narrow it.
 - Per-skill test cases in the `claude plugin eval` layout.
 - A full run with the scripted ranking (`scripts/rank.py`); so far it has been measured on scan outputs and on triage alone.

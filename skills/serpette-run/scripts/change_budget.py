@@ -16,6 +16,7 @@ import sys
 from pathlib import Path
 
 from serpette_config import load_config
+from tracker import TrackerError, tracker
 
 STATE_DIR = Path(".serpette")
 STATE = STATE_DIR / "state.json"
@@ -26,28 +27,23 @@ def git(*args, check=True):
 
 
 def own_merged_lines(cfg, since):
-    """Lines that came from serpette/ branches merged since the last run (local platform)."""
-    if cfg["platform"] != "local":
+    """Lines that came from serpette/ branches merged since the last run. A tracker that cannot be
+    read counts as none: one paid run too many is the safe side."""
+    try:
+        return tracker(cfg).own_merged_lines(since)
+    except TrackerError as problem:
+        print(f"own merged lines not left out: {problem}", file=sys.stderr)
         return 0
-    import backlog
-    total = 0
-    for pull in backlog.load("pulls"):
-        branch = pull.get("branch", "")
-        if git("rev-parse", "--verify", "-q", branch, check=False).returncode != 0 \
-                or not backlog.merged(branch, "HEAD") or backlog.merged(branch, since):
-            continue
-        for row in git("diff", "--numstat", f"{since}...{branch}").stdout.splitlines():
-            added, deleted, _ = row.split("\t", 2)
-            total += 0 if added == "-" else int(added) + int(deleted)
-    return total
 
 
 def backlog_waiting(cfg):
     """Close what a person merged, count earlier findings ready to be worked, and say so even on a skip."""
-    if cfg["platform"] != "local":
-        return False
     import backlog
-    available = backlog.survey(write=True)[0]["available"]
+    try:
+        available = backlog.survey(write=True)[0]["available"]
+    except TrackerError as problem:
+        print(f"backlog not read: {problem}", file=sys.stderr)
+        return False
     print(f"backlog_available={available} quiet_day_backlog={cfg['quiet_day_backlog']}", file=sys.stderr)
     return available > 0 and cfg["quiet_day_backlog"] > 0
 

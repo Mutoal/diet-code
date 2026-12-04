@@ -306,3 +306,13 @@ After moving the scripts and references into `skills/serpette-run/` (commit `4e7
 - The fast-lane verifier ran on Sonnet in the plugin run as configured. Opus fell from about $3.10 to $2.57 of the run, and the total stayed within the earlier range.
 - The bugs list was empty in the plugin run. In the skills-CLI run it had six lines, three of them findings again (API types, the fetch pattern, the stale doc), which suggests the wording reaches the plugin's agents and not general ones. One line was a real bug in serpette itself (`questions.py` added a second "Neither" option), now fixed.
 - With the skills committed inside the target repo, the scan produced 72 signals, 43 of them about serpette's own files. The scan now leaves out agent tooling folders (`ignore_paths`); the same repo gives the usual 30.
+
+## 2026-12-04: day two on GitHub, by script
+
+`scripts/backlog.py`, the change budget's discount for serpette's own merged branches and `scripts/scan.py --account` stopped at `platform: local`, and the workflow template failed on an import before any model call and kept no state, so every scheduled run would have been a full run. The rules now sit above a tracker (`scripts/tracker.py`) with a local and a GitHub side, and `scripts/run_state.py` keeps the state on its own branch.
+
+No model run and no real GitHub repository: `evals/test_backlog.py` builds one situation on both trackers and holds both to the same assertions (9 shared checks, 8 for what only GitHub has, 3 for saved state), with `gh` replaced by a stand-in.
+
+Decided where GitHub offers something the local tracker lacks: a pull request closed without merging makes its finding `declined`, which no run works on or closes. A Mikado step is labelled `serpette:step`, because an issue with no `serpette:` label cannot be found by rule.
+
+Limits: the stand-in answers as `gh` 2.83 does for this repository; pagination past 1,000 issues or pull requests, rate limits and permissions are untested. Whether phases write `Part of #N`, `Closes #N` and the step label as the platform file asks is a matter for a model run.

@@ -23,6 +23,7 @@ from itertools import combinations
 from pathlib import Path
 
 from serpette_config import ignored, load_config
+from tracker import TrackerError, tracker
 
 HERE = Path(__file__).parent
 STATE = Path(".serpette")
@@ -304,11 +305,16 @@ def merge_reading(args):
 
 def account(args):
     """Refuse unless every signal has exactly one disposition: `<id> issue <N>`, `<id> ledger` or
-    `<id> discard <reason>`. On the local platform the issue or ledger file must also name the id."""
+    `<id> discard <reason>`. On the local and github platforms the issue or the ledger must also name the id."""
     signals = {s["id"]: s for s in json.loads(read(SIGNALS) or "[]")}
     seen, counts, problems = Counter(), Counter(), []
-    issues = {p.name.split("-")[0]: read(p) for p in sorted((STATE / "issues").glob("*.md"))} \
-        if load_config()["platform"] == "local" else None
+    try:
+        where = tracker(load_config())
+        ledgers = where.ledger_texts()
+    except TrackerError as problem:
+        if load_config()["platform"] in ("local", "github"):
+            sys.exit(f"scan.py --account: {problem}")
+        where = None  # no tracker to read on this platform: the dispositions file is all that can be checked
     for number, line in enumerate(read(DISPOSITIONS).splitlines(), start=1):
         if not line.strip() or line.startswith("#"):
             continue
@@ -318,10 +324,10 @@ def account(args):
         if sid not in signals:
             problems.append(f"line {number}: {sid} is not a signal id in {SIGNALS}")
         elif what == "issue" and re.fullmatch(r"#?\d+", rest.strip()):
-            if issues is not None and sid not in issues.get(rest.strip().lstrip("#").zfill(3), ""):
+            if where and sid not in where.issue_text(rest.strip().lstrip("#")):
                 problems.append(f"line {number}: issue {rest.strip()} does not exist or does not name {sid}")
         elif what == "ledger" and not rest:
-            if issues is not None and not any("serpette:ledger" in text and sid in text for text in issues.values()):
+            if where and not any(sid in text for text in ledgers):
                 problems.append(f"line {number}: no issue labelled serpette:ledger names {sid}")
         elif what == "discard" and rest.strip():
             pass

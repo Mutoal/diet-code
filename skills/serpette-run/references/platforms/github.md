@@ -4,13 +4,25 @@ Skills speak in abstract operations. This file maps them to the `gh` CLI. An MCP
 
 | Operation | Command |
 | --- | --- |
-| List findings | `gh issue list --label serpette:hypothesis,serpette:confirmed --state all --json number,title,labels,state` |
+| List findings | `python scripts/backlog.py` (in the `serpette-run` skill's folder): the tracker sorted into blocked, waiting for a person, waiting for a merge, declined, part-way, rejected and queued. It calls `gh` itself |
 | Open issue | `gh issue create --title ... --body-file ... --label serpette:hypothesis` |
-| Create sub-issue | GitHub sub-issues: `gh api` on the issue's sub_issues endpoint, or link with "Part of #N" if unavailable |
+| Create sub-issue | A new issue whose body starts with the line `Part of #N`, labelled `serpette:step` when it has no stage label of its own. Link it as a GitHub sub-issue too if you can (`gh api` on the issue's sub_issues endpoint) |
 | Comment | `gh issue comment N --body-file ...` |
 | Change label | `gh issue edit N --add-label serpette:confirmed --remove-label serpette:hypothesis` |
-| Open PR | `gh pr create --title ... --body-file ... --label serpette` |
+| Open PR | Push a branch `serpette/<N>-<slug>`, then `gh pr create --title ... --body-file ... --label serpette`, with a line `Closes #N` in the body naming the one issue it implements |
 | Review | `gh pr review N --approve` / `--request-changes --body-file ...` |
+
+## What the scripts rely on
+
+`scripts/backlog.py`, the change budget and `scripts/scan.py --account` read GitHub by fixed rules, so that every run sorts earlier findings the same way. Three things written by a phase make that possible, and a finding that lacks one is invisible to later runs:
+
+- Every issue carries a `serpette:` label. A sub-issue starts with `Part of #N`.
+- A pull request comes from a branch whose name starts with `serpette/`, and its body closes its issue (`Closes #N`). One that names no issue is reported as a problem and holds its files.
+- A hypothesis issue and the ledger issue name their signals (`Signals: S-...`).
+
+When a person merges the pull request, the next run closes the issue and its sub-issues. When a person closes it without merging, the finding is listed as `declined` and no run touches it again; what happens to it is theirs to decide. Never merge a `serpette/` pull request and never close one.
+
+A scheduled job starts from a fresh checkout, so `.serpette/state.json` is kept on a branch named `serpette-state` by `scripts/run_state.py` (`restore` before the run type is decided, `save` at the end, after a skip too). `templates/serpette.yml` does both.
 
 ## Questions for a person
 
@@ -27,6 +39,8 @@ The list (`../questions.md`) is the body of the one open issue labelled `serpett
 `serpette:blocked` means verification failed. No new execute work starts while a blocked issue is open.
 
 `serpette:fast-lane` marks an issue opened from `scripts/fast_lane.py`. It starts at `serpette:specified` and follows the same path from there.
+
+`serpette:step` marks a Mikado step of a specified issue. It has no stage of its own and is closed with its parent.
 
 `serpette:needs-human` goes alongside `serpette:confirmed` when the fix would change what the system does or reports. It gets a plan and then waits for a person.
 
