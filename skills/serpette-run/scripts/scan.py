@@ -276,10 +276,14 @@ def merge_reading(args):
     if problems:
         sys.exit("reading pass incomplete:\n  " + "\n  ".join(problems))
     kinds = {q["key"]: q["kind"] for q in QUESTIONS}
-    found, keys = [], Counter()
+    found, keys, left_out = [], Counter(), []
+    vision = resolve()["vision_set"]
     for a in answers:
         if len(a["places"]) < 2 and a["agree"] is not False:
             continue  # checked, defined once or not at all: nothing to report
+        if vision is not None and not vision & {re.sub(r":\d+.*$| .*$", "", str(p)) for p in a["places"]}:
+            left_out.append(a["concept"])  # no file in the vision states it: not this run's to raise
+            continue
         kind = kinds[a["question"]]
         if kind == "knowledge":
             kind = "knowledge-drift" if a["agree"] is False else "knowledge-duplicate"
@@ -304,7 +308,7 @@ def merge_reading(args):
         if is_lead and not any(len(files & places) > 1 for places in covered):
             leads.append({"id": s["id"], "files": sorted(files)})
     print(json.dumps({"questions_answered": len(QUESTIONS), "answers": len(answers), "signals_added": len(found),
-                      "signals": len(signals), "leads_no_answer_covers": leads}))
+                      "signals": len(signals), "outside_vision_left_out": left_out, "leads_no_answer_covers": leads}))
 
 
 def account(args):

@@ -175,6 +175,21 @@ class MineInARun(Base):
         self.run_script("scan.py", "--full", "--no-tools")
         self.assertIn(["orders/copy_a.py", "orders/copy_b.py"], [sorted(l.split(":")[0] for l in s["locations"]) for s in self.signals() if s["kind"] == "duplication"])
 
+    def test_reading_pass_answers_wholly_outside_the_vision_are_left_out(self):
+        self.run_script("scan.py", "--full", "--no-tools")
+        keys = [q["key"] for q in json.loads((SCRIPTS.parent / "references/reading-questions.json").read_text())]
+        answers = [{"question": k, "concept": f"nothing for {k}", "places": [], "agree": None} for k in keys]
+        answers += [{"question": "metrics", "concept": "totals", "places": ["orders/totals.py:1", "payments/totals.py:1"], "agree": True},
+                    {"question": "constants", "concept": "their ledger", "places": ["orders/api.py:1", "payments/legacy.py:1"], "agree": False}]
+        self.write(".serpette/reading.json", json.dumps(answers))
+        out = self.run_script("scan.py", "--merge-reading", ".serpette/reading.json")
+        self.assertEqual((out["signals_added"], out["outside_vision_left_out"]), (1, ["their ledger"]))
+        read = [s["subject"] for s in self.signals() if s["source"].startswith("reading:")]
+        self.assertEqual(read, ["totals"], "a concept none of my files states is not this run's to raise")
+        self.write(".serpette/config.yaml", "profile: solo\nplatform: local\n")
+        self.run_script("scan.py", "--full", "--no-tools")
+        self.assertEqual(self.run_script("scan.py", "--merge-reading", ".serpette/reading.json")["signals_added"], 2)
+
     def test_action_decides_the_phases(self):
         phases = lambda: [p["phase"] for p in self.run_script("run_plan.py")["phases"]]  # noqa: E731
         self.assertEqual(phases(), ["scan", "fast-lane specify", "fast-lane execute", "fast-lane verify", "triage", "investigate"])
