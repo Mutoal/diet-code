@@ -14,24 +14,10 @@ import subprocess
 import sys
 from pathlib import Path
 
+from diet_config import load_config
+
 STATE_DIR = Path(".diet-code")
 STATE = STATE_DIR / "state.json"
-CONFIG = STATE_DIR / "config.yaml"
-
-DEFAULTS = {"change_threshold_lines": 200, "full_run_every_days": 30}
-
-
-def load_config():
-    cfg = dict(DEFAULTS)
-    if CONFIG.exists():
-        # Minimal "key: value" parsing to avoid a YAML dependency for top-level ints.
-        for line in CONFIG.read_text().splitlines():
-            line = line.split("#", 1)[0].strip()
-            if ":" in line and not line.startswith("-"):
-                key, val = (p.strip() for p in line.split(":", 1))
-                if key in cfg and val.isdigit():
-                    cfg[key] = int(val)
-    return cfg
 
 
 def git(*args):

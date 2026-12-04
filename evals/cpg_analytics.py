@@ -64,7 +64,7 @@ DANA, SAM = "Dana Whitfield", "Sam Okafor"
 # Each edit is (path, text after the commit, text before it); a 4th item "all" swaps every occurrence.
 HISTORY = [
     {"date": "2026-03-02", "author": DANA, "message": "API: weekly sales, metrics and product lookup",
-     "add": ["README.md", "backend/requirements.txt", B + "__init__.py", MAIN, B + "metrics.py", B + "units.py",
+     "add": ["README.md", ".gitignore", "backend/requirements.txt", B + "__init__.py", MAIN, B + "metrics.py", B + "units.py",
              B + "dates.py", B + "pricing.py", B + "validation.py", B + "schemas.py", B + "repository.py",
              "backend/tests/__init__.py", "backend/tests/test_metrics.py", "backend/tests/test_validation.py",
              "backend/tests/test_pricing.py", "docs/decisions/0003-*"]},

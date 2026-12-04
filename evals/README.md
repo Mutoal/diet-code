@@ -42,7 +42,19 @@ Findings outside the answer key are not penalised: the key lists what was plante
 
 With no agent and no outside tools, `scripts/build_index.py` alone names 2 of the 16 problems on a full run (the order-form duplicate as an exact match, and the pass-through service by its repeated function names). It also flags the three retailer adapters as same-name matches, which is the first trap. Everything else needs the scan's other tools, the lenses and the agents' judgement, which is what the eval is there to measure.
 
+## Measure the spread, not one run
+
+The same skills on the same repo do not give the same run twice. Build several copies, run each, and compare the records:
+
+```
+python evals/score.py run /tmp/shelfview-a
+python evals/score.py run /tmp/shelfview-b
+```
+
+What must not vary: traps intact, tests passing, no production lines added. What should vary little: which findings are raised, how many are acted on, lines removed, cost. Results so far are in [RESULTS.md](RESULTS.md).
+
 ## Still to do
 
-- Run the full pipeline on the fixture and record detection, trap and cost numbers per skill version.
+- Re-measure the spread after each change that is meant to narrow it.
 - Per-skill test cases in the `claude plugin eval` layout.
+- A scripted ranking in triage, so the top findings stop changing between runs.

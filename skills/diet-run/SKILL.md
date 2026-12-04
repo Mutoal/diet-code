@@ -44,20 +44,26 @@ Run `python ../../scripts/build_index.py`. It re-parses only files whose content
 
 ## 5. Dispatch phases as separate sub-agents
 
-Separation is what makes the result trustworthy: nobody grades their own work. Give each agent only the inputs listed, and pass the model for its phase from config.
+Run `python ../../scripts/run_plan.py`. It prints the settings and the ordered phases, each with its agent and model. Follow that output exactly: same order, the model it names for each agent, and no phase skipped unless its `when` says so. Docs-sync runs last on every run that got past triage, even when nothing was executed. The plan comes from a script so that two runs with the same config are set up the same way.
 
-| Phase | Agent | Receives |
-| --- | --- | --- |
-| diet-scan | diet-scanner | run type, changed files |
-| diet-triage | diet-triager | signals file, findings ledger |
-| diet-investigate | diet-investigator | one hypothesis issue (cap: `max_deep_dives`) |
-| diet-plan | diet-planner | one confirmed issue |
-| diet-specify | diet-specifier | one planned issue |
-| diet-execute | diet-implementer | one specified issue |
-| diet-verify | diet-verifier | issue number and PR number only |
-| diet-docs-sync | diet-docs-syncer | files and symbols the run changed |
+Separation is what makes the result trustworthy: nobody grades their own work. Give each agent only these inputs:
 
-In Claude Code these agents ship with the plugin, each limited to the tools its phase needs. In other tools, start a fresh session per phase with the same inputs. The verifier must never share a session with the implementer.
+| Phase | Receives |
+| --- | --- |
+| scan | run type, changed files |
+| triage | signals file, findings ledger |
+| investigate | one hypothesis issue |
+| plan | one confirmed issue |
+| specify | one planned issue |
+| execute | one specified issue |
+| verify | issue number and PR number only |
+| docs-sync | files and symbols the run changed, issues from this run |
+
+In Claude Code the agents ship with the plugin, each limited to the tools its phase needs. In other tools, start a fresh session per phase with the same inputs. The verifier must never share a session with the implementer.
+
+A finding labelled `diet:needs-human` is not specified or executed: its fix changes behaviour, and that is a person's call. The planner splits off any part that keeps behaviour as its own issue without that label, and that issue goes through specify, execute and verify like any other. List the waiting findings first in your summary, with what would change.
+
+Investigations may run in parallel. Everything from plan onward runs one finding at a time, because those phases switch branches in a shared working folder.
 
 If verification fails: label the issue `diet:blocked`, stop dispatching execute work for the rest of this run, and report it. Do not ask the implementer to argue with the verifier.
 

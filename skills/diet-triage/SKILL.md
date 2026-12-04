@@ -11,6 +11,8 @@ Turn signals into hypotheses a human would recognise, and rank them so the expen
 
 Use the terms in `../../references/glossary.md` so issues read consistently across runs and people: shotgun surgery, divergent change, speculative generality, dead code, data clumps, duplicated knowledge (DRY), competing patterns, shallow modules, doc drift.
 
+One finding per issue. Do not bundle several files or several smells into one hypothesis because they share a type: a single doubtful item would then hold back the safe ones, and how items get grouped is one more thing that differs from run to run.
+
 A hypothesis is a claim that can be proven wrong, e.g. "`formatPrice` in `web/` and `api/` encode the same rounding rule; only the API version is used."
 
 ## Filters before ranking
@@ -25,16 +27,21 @@ A hypothesis is a claim that can be proven wrong, e.g. "`formatPrice` in `web/` 
 
 Three "no" answers make it a candidate to merge into its neighbour or remove. This is how shallow modules and pass-through layers get found.
 
+**Factor of safety.** Promote a hypothesis only when the evidence clears the bar with margin: two independent signals agree (for example a duplicate match and co-change in git history), or one signal is conclusive on its own (an exact copy, zero references). When the evidence can be read two ways, hold it in the ledger. A missed finding costs one more day; a wrong one costs trust in every later run.
+
 ## Rank by value (value engineering)
 
 For each remaining hypothesis ask what function the code serves and what it costs to keep, then estimate:
 
+- **Predictability**: between two findings of similar payoff, rank first the one whose fix is hardest to get wrong (see fail-obvious in the glossary).
 - **Payoff**: production lines likely removed, cognitive load reduced, places a future change would have to touch.
 - **Risk**: test coverage nearby, and how tightly coupled the code is. Tightly coupled code with many interactions fails in surprising ways (Perrow), so prefer small steps there or leave it for a human.
 - **Essential or accidental complexity** (Brooks): only accidental complexity is a target.
+
+**New code is not dead code.** Something unreferenced that was added within `dead_code_min_age_days` (from the run plan; 14 by default) is more likely unfinished than abandoned. Hold it in the ledger with its author and date instead of proposing deletion. A new duplicate of existing code is still worth raising straight away.
 
 Skip anything already closed as rejected in the findings ledger unless the evidence has changed.
 
 ## Output
 
-At most `max_deep_dives` hypotheses (from config), ranked. Each becomes an issue labelled `diet:hypothesis` with the signal evidence attached. Pairs held by the rule of three go in one ledger issue, not one each.
+At most `max_deep_dives` hypotheses (from config), ranked. Each becomes an issue labelled `diet:hypothesis` with the signal evidence attached. Everything else worth keeping goes in one ledger issue, not one each: hypotheses beyond the cap (in rank order, so the next run can start from them) and pairs held by the rule of three.

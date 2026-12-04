@@ -9,3 +9,12 @@ This repo is itself the product: skills that remove bloat. Hold it to the same s
 - Shared references live at the repo root in `references/`; skills point to them with relative paths such as `../../references/glossary.md`.
 - Every change to a skill should be checked against `evals/` before merging.
 - Use the vocabulary in `references/glossary.md` consistently across skills.
+
+## Narrow the cone
+
+The same prompt does not give the same run twice. Write skills so the spread of outcomes is small and centred, even at some cost to the best case:
+
+- Fix what can be fixed: the order of steps, the output format, the labels, the defaults. Every choice left open is a place where runs diverge.
+- Let scripts decide anything that can be counted or compared.
+- Say what to do when unsure, and make that the safe choice: hold, label for a person, stop the line.
+- Judge a change to a skill by the spread over several runs on the fixture (see `evals/README.md`), not by one good run. A change that raises the average and widens the spread is not an improvement.

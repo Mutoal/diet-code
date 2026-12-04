@@ -77,14 +77,18 @@ def main():
         git(args.dest, "add", "-A")
         git(args.dest, "commit", "-q", "-m", commit["message"], env=identity)
 
+    # Runs on the fixture track findings in local files and never commit them.
+    state_dir = args.dest / ".diet-code"
+    state_dir.mkdir()
+    (args.dest / ".git" / "info" / "exclude").open("a").write(".diet-code/\n")
+    config = "platform: local\nmax_deep_dives: 3\n"
     if args.incremental:
         previous = git(args.dest, "rev-parse", "HEAD~1")
-        state_dir = args.dest / ".diet-code"
-        state_dir.mkdir()
         (state_dir / "state.json").write_text(json.dumps(
             {"last_run_commit": previous, "last_run_date": spec.HISTORY[-2]["date"],
              "last_run_type": "full", "last_full_run_date": spec.HISTORY[-2]["date"]}, indent=2) + "\n")
-        (state_dir / "config.yaml").write_text("change_threshold_lines: 20\nfull_run_every_days: 3650\n")
+        config += "change_threshold_lines: 20\nfull_run_every_days: 3650\n"
+    (state_dir / "config.yaml").write_text(config)
     print(f"built {args.dest} with {len(spec.HISTORY)} commits")
 
 
