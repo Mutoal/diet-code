@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/logo.png" alt="serpette logo: a curved pruning knife" width="200">
+  <img src=".claude-plugin/icon.png" alt="serpette logo: a curved pruning knife" width="200">
 </p>
 
 # serpette
