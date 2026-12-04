@@ -83,10 +83,14 @@ class QuestionsTest(unittest.TestCase):
         self.assertEqual(self.add_revenue(*about, flags=("--new",))["status"], "added")
         self.assertEqual(self.add_revenue("app/metrics.py", flags=("--same", first["id"]))["id"], first["id"])
         self.assertEqual(len(self.run_script("status")["open"]), 2)
+        other = self.add_revenue(flags=("--new",))
+        self.assertEqual(other["status"], "added")
+        self.assertNotEqual(other["id"], first["id"])
 
     def test_bad_anchor_is_refused(self):
         self.assertIn("not a file", self.add_revenue("app/missing.py", code=1))
         self.assertIn("does not appear", self.add_revenue("app/metrics.py#gross_margin", code=1))
+        self.assertIn("at least two places", self.add_revenue("app/metrics.py#net_revenue", code=1))
 
     def test_answer_becomes_record_and_is_never_asked_again(self):
         export, revenue = self.add_export(), self.add_revenue()

@@ -26,14 +26,14 @@ A person answers by ticking one box or writing after `Answer:`. On an issue they
 
 ## Asking (plan phase only)
 
-The planner asks, because it runs one finding at a time and knows exactly which steps wait. Ask only what the repository cannot answer; if git history, a decision record or a config file settles it, it is not a question. One question per decision.
+The planner asks, because it runs one finding at a time and knows exactly which steps wait. Ask only what the repository cannot answer; if git history, a decision record or a config file settles it, it is not a question. One question per decision. A choice that only arises under one option (restate past reports or not) is part of that decision: put it in the option's wording, not in a second question.
 
 Pick the first kind that fits:
 
 | Kind | Use when | You supply |
 | --- | --- | --- |
 | `still-needed` | Unused here, but something outside the repo may depend on it (a partner feed, a warehouse query, a scheduled job) | nothing more; the question and options are fixed |
-| `which-is-right` | Copies disagree and the fix must pick one | `--question`, and one `--option` per variant, naming what each would change |
+| `which-is-right` | Two or more places in the repo disagree and the fix must pick one | `--about` for each place, `--question`, and one `--option` per variant, naming what each would change |
 | `intended` | The code does something that looks wrong and may be deliberate | `--question` stating what it does today, as "Is it intended that ...?" |
 
 ```
@@ -46,7 +46,7 @@ python ../../scripts/questions.py add --kind <kind> --finding <issue> \
 The script answers one of:
 
 - `added` or `open`: the question is on the list. Mark the waiting steps in the plan with its id.
-- `answered`: a person has already settled it. Do not ask. Read the answer (or the decision record named) and plan accordingly.
+- `answered`: a person has already settled it. Do not ask. Read the answer (or the decision record named) and plan accordingly. The match is by kind and anchor, so check the question printed: if it is plainly a different decision about the same function, run again with `--new`.
 - refused with candidates: another question concerns the same file. Run again with `--same <id>` if it is the same decision, and also when unsure, since asking twice costs a person's patience; `--new` only when it is plainly about something else (a different metric in the same file).
 
 ## Picking answers up (start of every run)

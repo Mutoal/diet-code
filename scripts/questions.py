@@ -248,9 +248,11 @@ def cmd_add(args):
     questions = load()
     known = questions + [r for r in recorded() if r["id"] not in {q["id"] for q in questions}]
     same, near = find_same(args.kind, anchors, known)
-    if args.same:
+    if args.new:
+        same = []
+    elif args.same:
         same = [k for k in known if k["id"] == args.same] or sys.exit(f"refused: no question {args.same}")
-    elif not same and near and not args.new:
+    elif not same and near:
         print(json.dumps({"status": "near", "candidates": [
             {"id": k["id"], "kind": k["Kind"], "about": k["about"], "question": k.get("question", ""),
              "record": k.get("record", "")} for k in near]}, indent=2))
@@ -276,6 +278,9 @@ def cmd_add(args):
     if not question or not question.rstrip().endswith("?"):
         sys.exit(f"refused: kind {args.kind} needs --question, one sentence ending in a question mark")
     if not fixed:
+        if len(anchors) < 2:
+            sys.exit("refused: kind which-is-right needs --about for at least two places that disagree; "
+                     "for one place, use kind intended")
         if len(options) < 2:
             sys.exit("refused: kind which-is-right needs at least two --option, one per variant")
         options = options + ["Neither: say what is right under Answer"]
@@ -366,7 +371,7 @@ def main():
     p.add_argument("--option", action="append", help="for kind which-is-right: one per variant")
     p.add_argument("--ask", help="a role or team that owns the answer, when a file in the repo names one")
     p.add_argument("--same", metavar="ID", help="after a refusal: it is the same question as ID")
-    p.add_argument("--new", action="store_true", help="after a refusal: it is plainly a different question")
+    p.add_argument("--new", action="store_true", help="it is plainly a different question from the one the script matched or offered")
     p.add_argument("--date", default=today)
     p = sub.add_parser("records")
     p.add_argument("--date", default=today)
