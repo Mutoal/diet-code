@@ -331,6 +331,36 @@ class GitHubTracker(Rules, Base):
         self.env["STUB_GH_FAIL"] = "1"
         self.assertIn("questions.py:", self.run_script("questions.py", "status", code=1))
 
+    def scoped(self, name, *numbers):
+        for number in numbers:
+            self.label(number, f"serpette:scope/{name}")
+
+    def test_a_named_scope_sees_only_its_own_issues_and_marks_what_it_opens(self):
+        """Two teams on one repository: each run sorts its own findings and promotes from its own ledger."""
+        self.scoped("payments", 1, 2, 3, 5)
+        self.write(".serpette/config.yaml", "profile: solo\nplatform: github\nscope_name: payments\n")
+        out = self.run_script("backlog.py", "take", "--run-type", "full")
+        self.assertEqual([int(r["issue"]) for r in out["in_flight"]], [3], "issue 4 belongs to another scope")
+        self.assertEqual(self.numbers(out["waiting_for_merge"]), [], "and so does its pull request")
+        self.assertEqual([q["title"] for q in out["queue_waiting_on_branch"]], ["Copy in b.py"], "which still holds the file it changes")
+        created = [c for c in self.writes() if c[1] == "create"]
+        self.assertEqual(len(created), 1)
+        self.assertIn("serpette:scope/payments", created[0])
+
+    def test_a_run_without_a_scope_name_leaves_named_scopes_alone(self):
+        self.scoped("orders", 3)
+        self.assertNotIn(3, [int(r["issue"]) for r in self.run_script("backlog.py")["in_flight"]])
+
+    def test_a_file_someone_elses_open_pull_request_changes_is_held(self):
+        self.edit(lambda d: d["pulls"].append({
+            "number": 90, "headRefName": "feature/new-pricing", "baseRefName": "main", "state": "OPEN", "body": "Pricing.",
+            "closingIssuesReferences": [], "mergeCommit": None, "additions": 5, "deletions": 1,
+            "files": [{"path": "app/a.py", "additions": 5, "deletions": 1}], "reviews": []}))
+        out = self.run_script("backlog.py")
+        self.assertEqual(out["queue"], [])
+        self.assertEqual({q["title"]: q["branch"] for q in out["queue_waiting_on_branch"]}["Dead helper in a.py"], ["feature/new-pricing"])
+        self.assertEqual(self.numbers(out["waiting_for_merge"]), [4], "it is not one of serpette's, so it does not count against the cap")
+
     def test_squash_merge_with_the_branch_deleted_is_recognised(self):
         self.build(ISSUES, [(2, "serpette/002-two", "app/c.py", "squashed")])
         out = self.run_script("backlog.py")
@@ -388,7 +418,7 @@ class GitHubTracker(Rules, Base):
     def test_gh_that_fails_is_a_refusal_not_a_guess(self):
         self.env["STUB_GH_FAIL"] = "gh: To get started with GitHub CLI, please run: gh auth login"
         self.assertIn("gh label list failed: gh: To get started", self.run_script("backlog.py", code=1))
-        self.assertIn("gh issue list failed", self.run_script("scan.py", "--account", code=1))
+        self.assertIn("gh label list failed", self.run_script("scan.py", "--account", code=1))
         self.write(".serpette/config.yaml", "profile: solo\nplatform: github\nchange_threshold_lines: 3\n")
         self.write(".serpette/state.json", json.dumps({"last_run_commit": self.start, "last_full_run_date": TODAY}))
         self.assertEqual(self.run_script("change_budget.py"), "incremental")
@@ -467,6 +497,18 @@ class SavedState(Base):
                          "only the config is the team's to commit")
         self.run_script("change_budget.py")
         self.assertEqual((self.repo / ".git/info/exclude").read_text().count(".serpette/*"), 1, "written once")
+
+    def test_two_scopes_keep_their_state_apart_on_the_one_branch(self):
+        for name, commit in (("payments", "aaa"), ("orders", "bbb"), ("", "ccc")):
+            self.write(".serpette/config.yaml", "profile: solo\nplatform: github\n" + (f"scope_name: {name}\n" if name else ""))
+            self.write(".serpette/state.json", json.dumps({"last_run_commit": commit}))
+            self.assertIn("saved", self.run_script("run_state.py", "save"))
+        self.assertEqual(self.saved("ls-tree", "--name-only", "serpette-state").split(),
+                         ["README-orders.md", "README-payments.md", "README.md", "state-orders.json", "state-payments.json", "state.json"])
+        self.write(".serpette/config.yaml", "profile: solo\nplatform: github\nscope_name: payments\n")
+        self.run_script("run_state.py", "restore")
+        self.assertIn("aaa", (self.repo / ".serpette/state.json").read_text())
+        self.assertIn("payments", self.saved("show", "serpette-state:README-payments.md"))
 
     def test_nothing_to_save_is_not_a_failure(self):
         self.assertIn("nothing to save", self.run_script("run_state.py", "save"))

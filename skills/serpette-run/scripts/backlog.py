@@ -87,6 +87,7 @@ def survey(write):
             out["waiting_for_merge"].append({"issue": number, "branch": branch, "files": changed})
         elif pull["status"] == "declined":
             out["declined"].append({"issue": number, "branch": branch})
+    busy = {**where.held_by_others(), **busy}
     # A pull that names no issue says nothing about any issue: "" would match every issue without a parent.
     named = lambda *statuses: {p["issue"] for p in pulls if p["issue"] and (not statuses or p["status"] in statuses)}  # noqa: E731
     has_pull, done = named(), named("merged")

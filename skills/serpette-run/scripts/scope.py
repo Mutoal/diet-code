@@ -26,6 +26,8 @@ from pathlib import Path
 from serpette_config import ignored, load_config
 
 OWNER_FILES = [".github/CODEOWNERS", "CODEOWNERS", "docs/CODEOWNERS"]
+# Written by a package manager when a manifest beside it changes: it goes with the manifest.
+LOCKS = {"package-lock.json", "yarn.lock", "pnpm-lock.yaml", "poetry.lock", "uv.lock", "Pipfile.lock", "Cargo.lock"}
 
 
 def git(*args):
@@ -163,7 +165,8 @@ def show(scope):
 
 def check(scope, branch, base):
     changed = git("diff", "--name-only", f"{base}...{branch}").splitlines()
-    outside = [p for p in changed if not scope["reaches"](p)]
+    beside = lambda lock: any(Path(p).parent == Path(lock).parent and scope["reaches"](p) for p in changed if p != lock)  # noqa: E731
+    outside = [p for p in changed if not scope["reaches"](p) and not (Path(p).name in LOCKS and beside(p))]
     if outside:
         named = [f"{p} ({', '.join(owners(p, scope['rules'])) or 'no owner named'})" for p in outside]
         sys.exit(f"{branch} changes files outside the reach of this run: {'; '.join(named)}. "

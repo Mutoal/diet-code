@@ -72,9 +72,9 @@ class Base(unittest.TestCase):
         self.stderr = done.stderr
         return json.loads(done.stdout) if done.stdout.strip().startswith("{") else done.stdout.strip() or done.stderr.strip()
 
-    def branch(self, name, path):
+    def branch(self, name, *paths):
         self.git("checkout", "-q", "-b", name)
-        self.commit({path: "# changed\n"}, ME)
+        self.commit({path: "# changed\n" for path in paths}, ME)
         self.git("checkout", "-q", "main")
 
 
@@ -115,6 +115,23 @@ class Mine(Base):
         self.assertIn("@org/orders", refused, "it names who owns the file")
         self.branch("serpette/4-new", "payments/shared_dates.py")
         self.assertEqual(self.run_script("scope.py", "check", "serpette/4-new")["outside"], [], "a file the run adds is its own")
+
+    def test_a_lock_file_goes_with_its_manifest(self):
+        self.commit({"payments/package-lock.json": "{}\n"}, COLLEAGUE, "2020-01-04T12:00:00")
+        self.commit({"payments/package.json": "{}\n"}, ME)
+        self.branch("serpette/6-deps", "payments/package.json", "payments/package-lock.json")
+        self.branch("serpette/7-lock", "payments/package-lock.json")
+        self.assertEqual(self.run_script("scope.py", "check", "serpette/6-deps")["outside"], [])
+        self.assertIn("package-lock.json", self.run_script("scope.py", "check", "serpette/7-lock", code=1))
+
+    def test_a_question_goes_to_the_owner_the_repository_names(self):
+        self.write(".serpette/issues/001-x.md", "---\nid: 001\ntitle: t\nlabels: [serpette:confirmed, serpette:needs-human]\nstate: open\nparent:\n---\n\nBody\n")
+        self.run_script("questions.py", "add", "--kind", "still-needed", "--about", "payments/totals.py", "--finding", "001", "--why", "It would go.")
+        text = (self.repo / ".serpette/questions.md").read_text()
+        self.assertIn("- Who probably knows: `@org/payments` (owns `payments/totals.py`)", text)
+        self.git("rm", "-q", "CODEOWNERS")
+        self.run_script("questions.py", "add", "--kind", "still-needed", "--about", "orders/api.py", "--finding", "001", "--why", "It would go.")
+        self.assertIn("colleague (last changed `orders/api.py`", (self.repo / ".serpette/questions.md").read_text())
 
     def test_one_setting_overrides_the_profile(self):
         self.write(".serpette/config.yaml", "action: full\n")
