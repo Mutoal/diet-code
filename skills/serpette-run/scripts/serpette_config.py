@@ -10,7 +10,22 @@ import sys
 from pathlib import Path
 
 CONFIG = Path(".serpette/config.yaml")
+# A profile is a preset: it supplies these three settings unless the file names them itself.
+PROFILES = {
+    "mine": {"vision": "touched", "action": "safe", "platform": "local"},   # a developer in a shared repository
+    "team": {"vision": "area", "action": "full", "platform": "github"},     # a team, on a schedule
+    "repo": {"vision": "all", "action": "report", "platform": "github"},    # a platform group
+    "solo": {"vision": "all", "action": "full", "platform": "github"},      # a small repository you own
+}
 DEFAULTS = {
+    "profile": "mine",
+    "vision": "touched",        # where a run reads: touched (my work and its neighbours), area, all
+    "action": "safe",           # what a run may do: report, safe (script-proven removals only), full
+    "scope": [],                # the paths that make up an area
+    "owner": [],                # names as the repository's ownership file writes them
+    "scope_name": "",           # keeps this scope's state, ledger and questions apart from others'
+    "touched_days": 30,
+    "max_neighbours": 20,
     "change_threshold_lines": 200,
     "full_run_every_days": 30,
     "max_deep_dives": 3,
@@ -20,7 +35,7 @@ DEFAULTS = {
     "fast_lane": "on",
     "fast_lane_max_lines": 300,
     "fast_lane_keep": [],
-    "platform": "github",
+    "platform": "local",
     "lenses": [],
     # Agent tooling that lives inside the repository (installed skills, this tool's own state) is not
     # the team's code. Scanning it filled more than half of a scan with signals about serpette itself.
@@ -44,7 +59,7 @@ def load_config():
     config = {key: (dict(val) if isinstance(val, dict) else val) for key, val in DEFAULTS.items()}
     if not CONFIG.exists():
         return config
-    block, named = None, set()
+    block, named, top = None, set(), set()
     for raw in CONFIG.read_text().splitlines():
         line = raw.split("#", 1)[0].rstrip()
         if not line.strip() or ":" not in line:
@@ -55,10 +70,12 @@ def load_config():
             named.add((block, key))
         elif rest.strip():
             config[key], block = _value(rest), None
+            top.add(key)
         else:
             block = key
             if not isinstance(config.get(key), dict):
                 config[key] = {}
+    config.update({key: value for key, value in PROFILES.get(config["profile"], {}).items() if key not in top})
     everywhere = config["models"].pop("all", None)  # one line for every phase the file does not name itself
     if everywhere:
         config["models"].update({phase: everywhere for phase in DEFAULTS["models"] if ("models", phase) not in named})

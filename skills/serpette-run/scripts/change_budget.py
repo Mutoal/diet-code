@@ -15,6 +15,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from scope import in_vision, refuse_unusable, resolve
 from serpette_config import ignored, load_config
 from tracker import TrackerError, Unsupported, tracker
 
@@ -67,6 +68,8 @@ def main():
     args = parser.parse_args()
 
     cfg = load_config()
+    scope = resolve(cfg)
+    refuse_unusable(scope)  # settings that cannot work together: say so before anything is paid for
     keep_working_files_out_of_commits()
     state = json.loads(STATE.read_text()) if STATE.exists() else {}
     head = git("rev-parse", "HEAD").stdout.strip()
@@ -106,8 +109,8 @@ def main():
     changed, total = [], 0
     for row in numstat.splitlines():
         added, deleted, path = row.split("\t", 2)
-        if added == "-" or ignored(path, cfg):  # binary, or a path the scan leaves out: not work for a run
-            continue
+        if added == "-" or ignored(path, cfg) or not in_vision(path, scope):
+            continue  # binary, a path the scan leaves out, or outside where this run reads: not work for it
         changed.append(path)
         total += int(added) + int(deleted)
 
