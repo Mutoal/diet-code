@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/logo.png" alt="serpette logo: a curved pruning knife" width="200">
+</p>
+
 # serpette
 
 Agent skills that prune your codebase.
