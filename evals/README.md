@@ -88,6 +88,8 @@ What must not vary: traps intact, tests passing, no production lines added. What
 
 `python evals/test_settings.py` checks `scripts/settings.py`: every setting the scripts read can be shown, set and reset, a change touches one line of the file, a value the scripts could not use is refused, and `max_deep_dives: all` and `models.all` reach the run plan and the triage check.
 
+`python evals/test_scope.py` checks the modes on a small shared repository with two teams and an ownership file: what counts as touched, neighbours and their cap, an area from paths and from owners, the reach and the branch check that enforces it, the phases each action has, the scan and the change count limited to the vision, and each profile and refused combination. The test repository itself is built with `profile: solo`, so measured runs are comparable with earlier ones.
+
 `python evals/test_template.py` fails when a workflow template names a script it cannot reach, or lacks what its job depends on.
 
 ## Day two

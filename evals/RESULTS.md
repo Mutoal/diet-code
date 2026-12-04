@@ -362,3 +362,18 @@ The `serpette-settings` skill was tried once, through headless Claude Code on a 
 
 No run has used `max_deep_dives: all` or a non-default model, so their cost and spread are unknown.
 
+## 2026-12-04: modes (profile, vision, action, reach), by script
+
+Issue #11. The default changes from "whole repository, full changes, shared tracker" to the `mine` profile; `profile: solo` is the old behaviour, and the test repository is now built with it. `evals/test_scope.py` has 22 checks and `evals/test_backlog.py` gained 5 for scopes; no model is involved in any of them.
+
+Where the build differs from the spec:
+
+- Touched is the person's own commits within `touched_days` plus uncommitted work. The spec also counted every file changed on the current branch since it left the base branch; serpette has no notion of a second branch to compare with, and a colleague's commits on a shared branch are not the person's.
+- A candidate that crosses the reach can still be investigated. It stops afterwards, on a label. The spec said such findings are recorded and never worked; an investigation only reads.
+- A file the run adds is in reach where it would have been had it existed, and a lock file goes with the manifest beside it. The spec did not cover either, and a first attempt refused both.
+- `action: full` with an empty reach is a skip with a message, not a refusal.
+
+Found while building: under `mine` the fast lane can remove little, because it only takes code unchanged for `dead_code_min_age_days` and touched means changed lately. Most of what `mine` gives is the report.
+
+Not measured: every skill-text change (the orchestrator following a shorter plan, the triager writing the `Reach:` line, the implementer and verifier running the reach check, the scope label on issues). The ownership patterns cover folders, `*` and `**`; a pattern with a character class or an escaped space is not handled.
+

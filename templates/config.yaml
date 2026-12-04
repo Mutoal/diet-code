@@ -1,6 +1,27 @@
 # Copy to .serpette/config.yaml in your repository, or ask your agent to change a serpette setting
 # (the serpette-settings skill), which writes only the lines that differ from the defaults.
 
+# Who is running this, in one word. It supplies vision, action and platform below unless you write them yourself.
+#   mine  what you touched lately and its neighbours; script-proven removals only; everything stays on your machine
+#   team  your team's area (set scope or owner, and scope_name); full changes; the team's tracker
+#   repo  the whole repository; report only
+#   solo  the whole repository; full changes (a small repository you own)
+profile: mine
+
+# Where a run reads (touched, area, all) and what it may do (report, safe, full). Left out: the profile decides.
+# vision: touched
+# action: safe
+
+# An area: paths, or your names in the repository's CODEOWNERS file. A run never changes a file CODEOWNERS gives to someone else.
+scope: []
+owner: []
+# Keeps this scope's run state, ledger and questions apart from other teams' on a shared tracker.
+# scope_name: payments
+
+# For vision touched: how many days back your own commits count, and how many neighbour files are read beside them.
+touched_days: 30
+max_neighbours: 20
+
 # Lines changed since the last run below which the run is skipped and carried over.
 change_threshold_lines: 200
 
@@ -26,7 +47,8 @@ ignore_paths: [.claude/, .agents/, .cursor/, .codex/, .serpette/, skills-lock.js
 lenses: []
 
 # Where findings are tracked: github, gitlab, or local (files under .serpette/, nothing leaves the machine).
-platform: github
+# Left out: the profile decides.
+# platform: local
 
 # Unreferenced code newer than this is treated as unfinished, not dead.
 dead_code_min_age_days: 14

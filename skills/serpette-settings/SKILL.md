@@ -27,6 +27,9 @@ Find the setting in that output from what it does, not from its name. Some reque
 | too many pull requests at once | `max_open_pulls` |
 | never propose removing this | `fast_lane_keep` |
 | keep everything on my machine | `platform` (`local`) |
+| only look at my own work, our team's code, everything | `profile` (`mine`, `team`, `repo`, `solo`), or `vision` alone |
+| just tell me, change nothing; only the safe removals | `action` (`report`, `safe`, `full`) |
+| this is our code, these are our folders | `owner`, `scope`, and a `scope_name` on a shared tracker |
 
 If two settings fit, or the value is not given (which model is "best", how many is "more"), ask one question that names the candidates. A guessed setting changes what every later run does and costs, and nobody sees it happen.
 
@@ -38,6 +41,6 @@ If the script refuses, pass on what it says it takes and ask again. Do not try a
 
 ## 4. Say what changed
 
-For each setting: the key, what it was and what it is now, as the script printed them. If the script printed a `caution`, give it in full: it is the cost or the risk of the change, and the person is deciding with it. If it printed `own_line`, say which phases keep their own model, and ask whether to reset them so they follow `models.all`: a file copied from the template names every phase, and then `models.all` alone changes nothing.
+For each setting: the key, what it was and what it is now, as the script printed them. If the script printed a `caution`, give it in full: it is the cost or the risk of the change, and the person is deciding with it. After `profile`, say what it set (`sets`) and which lines in the file still override it (`overridden_in_file`). If it printed `own_line`, say which phases keep their own model, and ask whether to reset them so they follow `models.all`: a file copied from the template names every phase, and then `models.all` alone changes nothing.
 
 The change applies from the next run. Do not start a run, and do not commit the file unless asked: it is the team's.
