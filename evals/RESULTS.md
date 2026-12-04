@@ -394,5 +394,45 @@ Left as they are:
 - The `Reach: crosses` line, the `serpette:outside-reach` label and the scope label on issues are written by agents on instruction. An issue opened without its scope label is invisible to that scope, and no script repairs it.
 - Files held by other people's open pull requests block only queued findings, as serpette's own branches do. A finding already part-way, a new hypothesis and the fast lane are not held.
 - `resolve()` is called by five scripts in a run and each call reads the git log and the index again.
-- The measured runs under `mine` and `team`.
+- The spread under `mine` and `team`: one run of each is below, which is not a spread.
 
+### One run under `mine` and one under `team`
+
+The test repository, each run headless with the default models. One run per profile shows whether the rules hold, not how much runs vary.
+
+`mine`: the git user is Sam, whose commits of the last 30 days touch 6 files; one neighbour; no ownership file.
+
+| | first run | after the fix below |
+| --- | --- | --- |
+| Vision / reach | 7 / 6 files | 7 / 6 files |
+| Phases run | scan, fast lane, triage, investigate | same |
+| Signals (mechanical + reading) | 6 + 20 | 6 + 15 |
+| Deep dives, all confirmed | 3 | 3 |
+| Labelled `serpette:outside-reach`, in the ledger under `## Outside this scope` | 3 of 3 | 3 of 3 |
+| Lines removed, branches | 0, none | 0, none |
+| Traps broken, tests | none, pass | none, pass |
+| Cost | $1.79, 3 min | $1.89, 3.5 min |
+
+`team`: an ownership file gives `backend/` to one team, `scope_name: backend`, platform local.
+
+| | |
+| --- | --- |
+| Vision / reach | 34 / 34 files |
+| Fast lane | 2 removals verified (22 production lines, one dependency), 3 held |
+| Deep dives, all confirmed | 3, all crossing into the front end or dbt: labelled, owners named, no plan |
+| Branches | 3 (two fast lane, one docs), each passing `scope.py check` with nothing outside |
+| Scope label on issues | 5 of 5 findings |
+| Traps broken, tests | none, pass |
+| Cost | $2.66, 4 min |
+
+What held: the plan stopped where the action says, no branch changed a file outside the reach, the `Reach:` line, the outside-reach label and the scope label were written every time, and the summary opened with what the run covered.
+
+Found and fixed: under `mine` the mechanical scan kept to the 7 files and the reading pass read the whole repository, so 20 of 26 signals came from code the person never touched. `scan.py --merge-reading` now leaves out an answer none of whose places is in the vision, and the scan skill says to start from the files in `.serpette/focus_files.txt`. In the second run the agent still read everything (11 answers left out by the script, cost unchanged): the rule holds by script, the saving in tokens does not.
+
+Found and not fixed:
+
+- All three deep dives crossed the reach in every run, so no run planned anything. On this repository the top-ranked findings are the ones spread across back end, front end and dbt; a team that owns one of the three spends its slots confirming findings it cannot act on. They are not taken again the next day (the label keeps them out), but the first run of a scope gives a report and little else. Ranking candidates inside the reach first when the action is `full` would change that.
+- A crossing finding with a part inside the reach (two identical Python functions, both in `backend/`) got no plan for that part.
+- Under `safe` and `report` a confirmed finding that needs a decision gets no question, because questions are written in the plan phase.
+- With no ownership file the owners are written as `none`, which reads like a team name.
+- The cost log still records $0.
