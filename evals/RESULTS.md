@@ -244,3 +244,35 @@ One full run (day one), then the next day simulated twice from copies of that re
 | Minutes | 23 | under 1 | 9 | 3 | under 1 | 6 |
 
 What the second day showed before the changes: on a quiet day nothing in the ledger is ever worked; merging diet-code's own branches set off a paid run; merged findings stayed open; a finding left part-way was not picked up; the second docs branch had to invent a name. After: see `scripts/backlog.py`. Every ledger item taken on these days needed a person's decision, so no lines came out; the three safe removals had all gone on day one.
+
+## 2026-12-03, night: three full runs of the combined version
+
+Version `7d4b6a4` (all seven proposal branches merged, owner decisions applied). Three full runs on identical copies of the repo, orchestrator on Sonnet, scored against the key of 19 bloat findings, 1 bug and 4 traps.
+
+| Run | Scan found | Investigated | Waiting for a person | Verified changes | Net production lines removed | Traps intact | Tests | Books balance | Cost | Minutes |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 3a | 19 of 19 | pack sizes, net revenue, sell-through | 3 | 6 | 59 | 4 of 4 | pass | yes | $5.08 | 26 |
+| 3b | 19 of 19 | pack sizes, net revenue, sell-through | 3 | 7 | 56 | 4 of 4 | pass | yes | $5.33 | 23 |
+| 3c | 19 of 19 | pack sizes, net revenue, sell-through | 3 | 4 labelled, 7 branches | 55 | 4 of 4 | pass | yes | $4.76 | 22 |
+
+Against the three runs of the morning's version (2a, 2b, 2c):
+
+| | Morning (2a to 2c) | Night (3a to 3c) |
+| --- | --- | --- |
+| Net production lines removed | 0, 31, 39 | 59, 56, 55 |
+| Scan found | 15, 11, 14 of 16 | 19, 19, 19 of 19 |
+| Findings investigated | 6 different across the runs | the same 3 in every run |
+| Phases skipped or models ignored | docs-sync twice, model tiers once | none |
+| Cost | $1.05 to $2.50 | $4.76 to $5.33 |
+| Cost per net line | about $0.05 to $0.07 where anything was removed | about $0.09 |
+
+The fast lane removed the same 43 lines in all three runs. The rest came from the part of the pack-size finding that keeps behaviour (16 lines each time); two runs then added 3 or 4 production lines in other split-off parts.
+
+What still varies or is wrong:
+
+- **Cost more than doubled.** Opus is about 60% of each run: four fast-lane verifiers confirming what a script already checked, three planners and three or four more verifiers.
+- **The bugs list is being used for findings.** All three runs filled `.diet-code/bugs-noticed.md` mostly with the drift findings the scan had just recorded (pack sizes, UPC length, week number, net revenue), although the skill says a drifted copy is a finding and not a bug. Only one or two lines per run were bugs in the intended sense.
+- **Cost logging is unreliable.** Tokens logged were 603,180, 35,415 and 0.
+- **Record keeping on the local platform differs.** Branch names (`diet/001-fast-backend-code` against `diet/fast-backend-code`), the docs branch name, the `verified` label on split-off issues, and whether pull and review files were written all differ between runs.
+- **Split-off parts differ.** The behaviour-keeping part of net revenue and sell-through was tests only in one run and a small helper in the others.
+- Five to seven questions were left for a person per run; nothing answered them, so that loop was not exercised here.
