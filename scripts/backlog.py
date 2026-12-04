@@ -5,7 +5,7 @@
   backlog.py take --run-type T  also promote ledger items into hypothesis issues to fill the
                                 run's slots, and print the work list the orchestrator follows
 
-Local platform only: reads and writes .diet-code/issues, pulls and reviews. Run from the
+Local platform only: reads and writes .serpette/issues, pulls and reviews. Run from the
 root of the target repository, on the base branch.
 
 Slots per run: `max_deep_dives`, or `quiet_day_backlog` on a backlog run. They are filled in
@@ -22,11 +22,11 @@ import subprocess
 import sys
 from pathlib import Path
 
-from diet_config import load_config
+from serpette_config import load_config
 
-STATE = Path(".diet-code")
-STAGES = [("diet:verified", None), ("diet:in-progress", "verify"), ("diet:specified", "execute"),
-          ("diet:planned", "specify"), ("diet:confirmed", "plan"), ("diet:hypothesis", "investigate")]
+STATE = Path(".serpette")
+STAGES = [("serpette:verified", None), ("serpette:in-progress", "verify"), ("serpette:specified", "execute"),
+          ("serpette:planned", "specify"), ("serpette:confirmed", "plan"), ("serpette:hypothesis", "investigate")]
 PATH_TOKEN = re.compile(r"[\w.-]+(?:/[\w.-]+)*\.[A-Za-z]\w*")
 QUEUE_HEADING = re.compile(r"queue|beyond the cap", re.I)
 
@@ -132,13 +132,13 @@ def survey(write):
     opened = [i for i in issues if i.get("state") == "open" and i.get("id") not in done
               and i.get("parent") not in done]
     label = lambda name: [{"issue": i["id"], "title": i.get("title", "")} for i in opened if name in i["labels"]]  # noqa: E731
-    out["blocked"], out["waiting_for_person"] = label("diet:blocked"), label("diet:needs-human")
-    out["rejected"] = [{"issue": i["id"], "title": i.get("title", "")} for i in issues if "diet:rejected" in i["labels"]]
+    out["blocked"], out["waiting_for_person"] = label("serpette:blocked"), label("serpette:needs-human")
+    out["rejected"] = [{"issue": i["id"], "title": i.get("title", "")} for i in issues if "serpette:rejected" in i["labels"]]
 
     resume = []
     for issue in opened:
-        step = "diet:specified" in by_id.get(issue.get("parent"), {}).get("labels", [])  # a Mikado step of a spec
-        if step or set(issue["labels"]) & {"diet:blocked", "diet:needs-human", "diet:ledger", "diet:rejected"}:
+        step = "serpette:specified" in by_id.get(issue.get("parent"), {}).get("labels", [])  # a Mikado step of a spec
+        if step or set(issue["labels"]) & {"serpette:blocked", "serpette:needs-human", "serpette:ledger", "serpette:rejected"}:
             continue
         phase = next((p for l, p in STAGES if l in issue["labels"]), None)
         if phase == "plan" and issue.get("parent"):
@@ -150,7 +150,7 @@ def survey(write):
     order = [p for _, p in STAGES]
     out["in_flight"] = sorted(resume, key=lambda r: (order.index(r["start_at"]), r["issue"]))
 
-    ledgers = [i for i in opened if "diet:ledger" in i["labels"]]
+    ledgers = [i for i in opened if "serpette:ledger" in i["labels"]]
     out["ledger"] = [l["id"] for l in ledgers]
     out["queue"], out["queue_waiting_on_branch"], entries = [], [], []
     for item in queue(ledgers):
@@ -186,7 +186,7 @@ def take(out, cfg, issues, entries, run_type):
         ident, ledger = f"{number:03d}", item["ledger"]
         slug = re.sub(r"[^a-z0-9]+", "-", item["title"].lower()).strip("-")[:40].strip("-")
         (STATE / "issues" / f"{ident}-{slug}.md").write_text(
-            f"---\nid: {ident}\ntitle: {item['title']}\nlabels: [diet:hypothesis]\nstate: open\nparent:\n---\n\n"
+            f"---\nid: {ident}\ntitle: {item['title']}\nlabels: [serpette:hypothesis]\nstate: open\nparent:\n---\n\n"
             f"{item['text']}\n\nPromoted from ledger issue {ledger['id']}, queue item {item['number']}, on {today}.\n\n"
             "## Comments\n")
         ledger["path"].write_text(ledger["path"].read_text().replace(
@@ -202,7 +202,7 @@ def main():
     parser.add_argument("--run-type", choices=["backlog", "incremental", "full"])
     args = parser.parse_args()
     if load_config()["platform"] != "local":
-        sys.exit("backlog.py reads the local tracker only; on other platforms list the diet: issues yourself")
+        sys.exit("backlog.py reads the local tracker only; on other platforms list the serpette: issues yourself")
     if args.command == "take" and not args.run_type:
         parser.error("take needs --run-type")
     out, cfg, issues, entries = survey(write=True)

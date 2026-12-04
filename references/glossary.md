@@ -1,6 +1,6 @@
 # Glossary
 
-Shared vocabulary for all diet-code skills. Using the same words across runs, issues and people keeps findings comparable and points the agent at the right body of knowledge.
+Shared vocabulary for all serpette skills. Using the same words across runs, issues and people keeps findings comparable and points the agent at the right body of knowledge.
 
 ## Code smells (Fowler, *Refactoring*)
 - **Shotgun surgery**: one small change forces edits in many scattered places.

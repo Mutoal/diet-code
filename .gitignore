@@ -2,5 +2,5 @@ __pycache__/
 *.pyc
 .venv/
 .DS_Store
-# local run state when testing diet-code on itself
-.diet-code/index/
+# local run state when testing serpette on itself
+.serpette/index/

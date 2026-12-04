@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Decide the run type for a diet-code pass without any model call.
+"""Decide the run type for a serpette pass without any model call.
 
 Run from the root of the target repository. Prints one of: skip, backlog, incremental, full
-and writes the list of changed files to .diet-code/changed_files.txt. `backlog` replaces
+and writes the list of changed files to .serpette/changed_files.txt. `backlog` replaces
 `skip` when `quiet_day_backlog` is above zero and backlog.py finds earlier findings to work on.
 After a finished run, call it again with --record backlog|incremental|full.
 
-Reads .diet-code/state.json (created if missing) and .diet-code/config.yaml (optional).
+Reads .serpette/state.json (created if missing) and .serpette/config.yaml (optional).
 """
 import argparse
 import datetime as dt
@@ -15,9 +15,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-from diet_config import load_config
+from serpette_config import load_config
 
-STATE_DIR = Path(".diet-code")
+STATE_DIR = Path(".serpette")
 STATE = STATE_DIR / "state.json"
 
 
@@ -26,7 +26,7 @@ def git(*args, check=True):
 
 
 def own_merged_lines(cfg, since):
-    """Lines that came from diet/ branches merged since the last run (local platform)."""
+    """Lines that came from serpette/ branches merged since the last run (local platform)."""
     if cfg["platform"] != "local":
         return 0
     import backlog
@@ -63,7 +63,7 @@ def main():
     state = json.loads(STATE.read_text()) if STATE.exists() else {}
     head = git("rev-parse", "HEAD").stdout.strip()
     branch = git("rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
-    if branch.startswith("diet/"):
+    if branch.startswith("serpette/"):
         sys.exit(f"on {branch}: check out the base branch first, a run is decided and recorded there")
     today = dt.date.today()
 
@@ -105,7 +105,7 @@ def main():
 
     (STATE_DIR / "changed_files.txt").write_text("\n".join(changed))
     own = own_merged_lines(cfg, last_commit)
-    total = max(total - own, 0)  # a person merging diet-code's branches is not new work to scan
+    total = max(total - own, 0)  # a person merging serpette's branches is not new work to scan
     if total < cfg["change_threshold_lines"]:
         # Carry over: do not move last_run_commit, so changes accumulate until the threshold.
         state["carried_over"] = {"lines": total, "checked": today.isoformat()}

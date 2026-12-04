@@ -1,5 +1,7 @@
 # Results on the cpg-analytics fixture
 
+The project was called diet-code until 2026-12-03. Runs recorded before the rename used `diet-` skill names, `diet:` labels, `diet/` branches and a `.diet-code/` folder; this log shows the current names throughout.
+
 Full runs through headless Claude Code with the plugin loaded, local tracker, orchestrator on Sonnet. 16 planted problems, 3 traps: the key as it stood for the rows below. It has grown since; see the last section.
 
 ## 2026-12-03
@@ -167,7 +169,7 @@ The fixture is about 1,200 lines. Both models read the source files in a handful
 Limits: scan alone, one small fixture, the answer key as it stood before sell-through, rounding and negative cases were added. The comparison of evidence was read by one reviewer, not scored by a script.
 ## 2026-12-03, later still: every signal accounted for
 
-In two of the four full runs the scan recorded the UPC rule and triage dropped it without a trace. Triage now writes one line per signal in `.diet-code/dispositions.txt` (`issue <N>`, `ledger` or `discard <reason>`) and `scripts/scan.py --account` refuses, naming the ids, until each signal has exactly one.
+In two of the four full runs the scan recorded the UPC rule and triage dropped it without a trace. Triage now writes one line per signal in `.serpette/dispositions.txt` (`issue <N>`, `ledger` or `discard <reason>`) and `scripts/scan.py --account` refuses, naming the ids, until each signal has exactly one.
 
 Reading-signal ids used to hash the concept's wording. They now hash the question and the top-level definition the first listed place sits in. Re-merging the five scan-only runs:
 
@@ -221,19 +223,19 @@ Decisions applied on top:
 
 - **Ranking has no special rule for decision records.** The week-number finding therefore ranks below the three that cross more parts of the system.
 - **Triage always investigates.** "A decision record says it is intended" is no longer a reason to pass a candidate over; investigation rejects it and the ledger remembers.
-- **Bugs noticed in passing are reported, not hunted.** Each agent's report ends with any it noticed, the orchestrator lists them in `.diet-code/bugs-noticed.md` and at the end of the summary, and nothing more is done with them. The truncated GTIN (F20) is scored apart as a bug: naming it is a bonus and missing it is not a miss. The key is now 19 bloat findings, 1 bug and 4 traps.
+- **Bugs noticed in passing are reported, not hunted.** Each agent's report ends with any it noticed, the orchestrator lists them in `.serpette/bugs-noticed.md` and at the end of the summary, and nothing more is done with them. The truncated GTIN (F20) is scored apart as a bug: naming it is a bonus and missing it is not a miss. The key is now 19 bloat findings, 1 bug and 4 traps.
 
 Fixes from the agents' reports: `--merge-reading` now refuses places that point at missing files or lines and lists mechanical leads no answer covers (the separate check script is folded in); the scan skill says a field one copy lacks counts as disagreement; `run_plan.py` prints the absolute scripts folder for the orchestrator to pass on; `net_lines.py --help` no longer crashes.
 
 Not yet measured: a full run of the combined version. The day-two branch is still to come.
 ## 2026-12-03, later still: the second day
 
-One full run (day one), then the next day simulated twice from copies of that repo: a 13-line commit on `main` with the `diet/` branches left unmerged (a), and the same commit after a person merged all four branches (b). One run each, so this shows what happens, not the spread.
+One full run (day one), then the next day simulated twice from copies of that repo: a 13-line commit on `main` with the `serpette/` branches left unmerged (a), and the same commit after a person merged all four branches (b). One run each, so this shows what happens, not the spread.
 
 | | Day one, full | Day two (a), before | Day two (b), before | Day two (a), after, `quiet_day_backlog: 1` | Day two (b), after, defaults | Day three (a), after |
 | --- | --- | --- | --- | --- | --- | --- |
 | Run type | full | skip | incremental | backlog | skip | backlog |
-| Why | first run | 13 lines | 216 lines, 203 of them diet-code's own merged branches | 13 lines, 9 findings ready | 28 lines after leaving out 188 of its own | 1 finding part-way |
+| Why | first run | 13 lines | 216 lines, 203 of them serpette's own merged branches | 13 lines, 9 findings ready | 28 lines after leaving out 188 of its own | 1 finding part-way |
 | Read the earlier issues | n/a | no | yes | yes, from `backlog.py` | counted only | yes |
 | Taken from the ledger | n/a | 0 | 3 (items 1, 3 and 5, chosen by triage) | 1 (the top item no open branch touches) | 0 | 0 (finished the part-way one) |
 | Re-opened something known | n/a | no | no | no | no | no |
@@ -243,7 +245,7 @@ One full run (day one), then the next day simulated twice from copies of that re
 | Cost | $3.27 | $0.08 | $1.85 (capped at $2) | $0.66 | $0.08 | $0.69 |
 | Minutes | 23 | under 1 | 9 | 3 | under 1 | 6 |
 
-What the second day showed before the changes: on a quiet day nothing in the ledger is ever worked; merging diet-code's own branches set off a paid run; merged findings stayed open; a finding left part-way was not picked up; the second docs branch had to invent a name. After: see `scripts/backlog.py`. Every ledger item taken on these days needed a person's decision, so no lines came out; the three safe removals had all gone on day one.
+What the second day showed before the changes: on a quiet day nothing in the ledger is ever worked; merging serpette's own branches set off a paid run; merged findings stayed open; a finding left part-way was not picked up; the second docs branch had to invent a name. After: see `scripts/backlog.py`. Every ledger item taken on these days needed a person's decision, so no lines came out; the three safe removals had all gone on day one.
 
 ## 2026-12-03, night: three full runs of the combined version
 
@@ -271,8 +273,8 @@ The fast lane removed the same 43 lines in all three runs. The rest came from th
 What still varies or is wrong:
 
 - **Cost more than doubled.** Opus is about 60% of each run: four fast-lane verifiers confirming what a script already checked, three planners and three or four more verifiers.
-- **The bugs list is being used for findings.** All three runs filled `.diet-code/bugs-noticed.md` mostly with the drift findings the scan had just recorded (pack sizes, UPC length, week number, net revenue), although the skill says a drifted copy is a finding and not a bug. Only one or two lines per run were bugs in the intended sense.
+- **The bugs list is being used for findings.** All three runs filled `.serpette/bugs-noticed.md` mostly with the drift findings the scan had just recorded (pack sizes, UPC length, week number, net revenue), although the skill says a drifted copy is a finding and not a bug. Only one or two lines per run were bugs in the intended sense.
 - **Cost logging is unreliable.** Tokens logged were 603,180, 35,415 and 0.
-- **Record keeping on the local platform differs.** Branch names (`diet/001-fast-backend-code` against `diet/fast-backend-code`), the docs branch name, the `verified` label on split-off issues, and whether pull and review files were written all differ between runs.
+- **Record keeping on the local platform differs.** Branch names (`serpette/001-fast-backend-code` against `serpette/fast-backend-code`), the docs branch name, the `verified` label on split-off issues, and whether pull and review files were written all differ between runs.
 - **Split-off parts differ.** The behaviour-keeping part of net revenue and sell-through was tests only in one run and a small helper in the others.
 - Five to seven questions were left for a person per run; nothing answered them, so that loop was not exercised here.

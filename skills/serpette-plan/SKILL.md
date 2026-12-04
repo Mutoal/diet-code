@@ -1,9 +1,9 @@
 ---
-name: diet-plan
-description: Plans how to remove confirmed bloat safely as a graph of small reversible steps, with characterisation tests first. Use in a diet-code run after a hypothesis is confirmed, or whenever someone needs a safe plan for a refactor or code removal.
+name: serpette-plan
+description: Plans how to remove confirmed bloat safely as a graph of small reversible steps, with characterisation tests first. Use in a serpette run after a hypothesis is confirmed, or whenever someone needs a safe plan for a refactor or code removal.
 ---
 
-# diet-plan
+# serpette-plan
 
 Plan the change so that every step leaves the code working.
 
@@ -25,7 +25,7 @@ So among the ways to fix a finding, prefer the one that is hard to get wrong and
 - The repo's existing pattern over a better one that nobody here has used.
 - Several steps a reviewer can each check at a glance over one clever step.
 
-If the only available fix could be subtly wrong and still look right, say so in the plan and label the finding `diet:needs-human`.
+If the only available fix could be subtly wrong and still look right, say so in the plan and label the finding `serpette:needs-human`.
 
 ## Where the single source of truth goes
 
@@ -35,11 +35,11 @@ If the only available fix could be subtly wrong and still look right, say so in 
 
 ## Behaviour-changing findings
 
-For a finding labelled `diet:needs-human`, split the plan in two: steps that keep behaviour (tests, tidying, removing copies that are identical) and steps that change it. Open the first part as a new issue of its own, labelled `diet:confirmed` only and linked to the original, so it can go ahead now. In the original, mark the steps that wait.
+For a finding labelled `serpette:needs-human`, split the plan in two: steps that keep behaviour (tests, tidying, removing copies that are identical) and steps that change it. Open the first part as a new issue of its own, labelled `serpette:confirmed` only and linked to the original, so it can go ahead now. In the original, mark the steps that wait.
 
-What a person has to settle goes on the repository's questions list, not only in the plan: run `../../scripts/questions.py add` as described in `../../references/questions.md`, once per decision, and put the id it returns next to the steps that wait on it. The script says when a question is already open or already answered, so the same thing is not asked twice. A `diet:needs-human` finding leaves this phase with every waiting step tied to a question id.
+What a person has to settle goes on the repository's questions list, not only in the plan: run `../../scripts/questions.py add` as described in `../../references/questions.md`, once per decision, and put the id it returns next to the steps that wait on it. The script says when a question is already open or already answered, so the same thing is not asked twice. A `serpette:needs-human` finding leaves this phase with every waiting step tied to a question id.
 
-When the orchestrator passes answers with the issue, plan for the option the person chose and remove `diet:needs-human`.
+When the orchestrator passes answers with the issue, plan for the option the person chose and remove `serpette:needs-human`.
 
 ## Output
 

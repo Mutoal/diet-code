@@ -1,9 +1,9 @@
 ---
-name: diet-scan
-description: Reads a codebase for knowledge that is defined in more than one place (units, metrics, calendar rules, validation, data shapes), thin layers and near copies, after the mechanical scan script has run. Use as the scan phase of a diet-code run, or when someone wants to find business rules duplicated across front end, back end and data models.
+name: serpette-scan
+description: Reads a codebase for knowledge that is defined in more than one place (units, metrics, calendar rules, validation, data shapes), thin layers and near copies, after the mechanical scan script has run. Use as the scan phase of a serpette run, or when someone wants to find business rules duplicated across front end, back end and data models.
 ---
 
-# diet-scan
+# serpette-scan
 
 The scan has two parts, and you do the second.
 
@@ -16,7 +16,7 @@ Run `python ../../scripts/scan.py --questions` (path relative to this skill) and
 
 For each question:
 
-- Search every part of the system: each top-level folder and each language, not only where you first find something. `.diet-code/signals.json` has leads: files in different parts that change together, and hotspots.
+- Search every part of the system: each top-level folder and each language, not only where you first find something. `.serpette/signals.json` has leads: files in different parts that change together, and hotspots.
 - Give one answer per concept. A question can have several: two metrics are two answers.
 - List every place the concept is defined or computed, as `path:line`. Put first the definition the others copy or should follow, pointing at the line where it starts: the signal's id is built from the question and that first place, so the same concept keeps its id from run to run however it is worded.
 - Decide whether the definitions agree. A field, case or check that one copy has and another lacks is a disagreement, even when everything they share matches. If they differ, find an input where they give different results, and run them if you can. That input is the evidence.
@@ -30,7 +30,7 @@ Record what is there. Do not decide whether a duplicate is a problem, deliberate
 
 ## Output
 
-Write `.diet-code/reading.json`, a list of answers:
+Write `.serpette/reading.json`, a list of answers:
 
 ```json
 {"question": "units", "concept": "units per case by pack code",
@@ -41,4 +41,4 @@ Write `.diet-code/reading.json`, a list of answers:
 
 `agree` is true, false, or null when there are fewer than two places.
 
-Then, from the root of the target repository, run `python ../../scripts/scan.py --merge-reading .diet-code/reading.json`. It refuses if any question has no answer or any place points at a file or line that does not exist; fix those and run it again. If it prints `leads_no_answer_covers`, read those files once more: they are duplicated or change together, and no answer of yours mentions both. Add an answer if they share a rule; leave them if they do not. It adds your findings to `.diet-code/signals.json` with stable ids. Report the line it prints.
+Then, from the root of the target repository, run `python ../../scripts/scan.py --merge-reading .serpette/reading.json`. It refuses if any question has no answer or any place points at a file or line that does not exist; fix those and run it again. If it prints `leads_no_answer_covers`, read those files once more: they are duplicated or change together, and no answer of yours mentions both. Add an answer if they share a rule; leave them if they do not. It adds your findings to `.serpette/signals.json` with stable ids. Report the line it prints.

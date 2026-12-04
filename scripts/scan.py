@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """The scan: every mechanical check in one fixed order, with no model involved.
 
-  scan.py [--full] [--no-tools]   run the checks, write .diet-code/signals.json
+  scan.py [--full] [--no-tools]   run the checks, write .serpette/signals.json
   scan.py --questions             print the reading-pass questions
   scan.py --merge-reading FILE    check the answers cover every question, add them to signals.json
-  scan.py --account               check every signal has exactly one line in .diet-code/dispositions.txt
+  scan.py --account               check every signal has exactly one line in .serpette/dispositions.txt
 
 Run from the root of the target repository. Without --full, results are limited to
-the files in .diet-code/changed_files.txt. Outside tools (knip, vulture, jscpd) are
+the files in .serpette/changed_files.txt. Outside tools (knip, vulture, jscpd) are
 run through npx and pipx without installing; one that cannot run becomes a `tooling`
 signal, so the reader knows which evidence is missing.
 """
@@ -22,10 +22,10 @@ from collections import Counter, defaultdict
 from itertools import combinations
 from pathlib import Path
 
-from diet_config import load_config
+from serpette_config import load_config
 
 HERE = Path(__file__).parent
-STATE = Path(".diet-code")
+STATE = Path(".serpette")
 SIGNALS = STATE / "signals.json"
 DISPOSITIONS = STATE / "dispositions.txt"
 QUESTIONS = json.loads((HERE.parent / "references" / "reading-questions.json").read_text())
@@ -50,7 +50,7 @@ def signal(kind, locations, evidence, source, subject=""):
 
 
 def tracked():
-    return [Path(p) for p in run(["git", "ls-files"]).stdout.splitlines() if not p.startswith(".diet-code/")]
+    return [Path(p) for p in run(["git", "ls-files"]).stdout.splitlines() if not p.startswith(".serpette/")]
 
 
 def read(path):
@@ -123,7 +123,7 @@ def vulture(files):
 def jscpd():
     with tempfile.TemporaryDirectory() as tmp:
         result = run(["npx", "--yes", "jscpd", "--reporters", "json", "--output", tmp, "--min-lines", "5",
-                      "--min-tokens", "40", "--ignore", "**/.diet-code/**,**/node_modules/**", "--silent", "."])
+                      "--min-tokens", "40", "--ignore", "**/.serpette/**,**/node_modules/**", "--silent", "."])
         report = Path(tmp) / "jscpd-report.json"
         if result is None or not report.exists():
             return [signal("tooling", [], "jscpd could not run; block-level duplication not checked", "jscpd")]
@@ -256,7 +256,7 @@ def merge_reading(args):
                  if not isinstance(a.get("places"), list) or "agree" not in a or not a.get("concept")
                  or a.get("question") not in {q["key"] for q in QUESTIONS}]
     if not SIGNALS.exists():
-        sys.exit("no .diet-code/signals.json here: run this from the root of the target repository, after scan.py")
+        sys.exit("no .serpette/signals.json here: run this from the root of the target repository, after scan.py")
     for a in answers:
         for place in a.get("places") or []:
             path, line = Path(re.sub(r":\d+.*$| .*$", "", str(place))), re.search(r":(\d+)", str(place))
@@ -317,8 +317,8 @@ def account(args):
             if issues is not None and sid not in issues.get(rest.strip().lstrip("#").zfill(3), ""):
                 problems.append(f"line {number}: issue {rest.strip()} does not exist or does not name {sid}")
         elif what == "ledger" and not rest:
-            if issues is not None and not any("diet:ledger" in text and sid in text for text in issues.values()):
-                problems.append(f"line {number}: no issue labelled diet:ledger names {sid}")
+            if issues is not None and not any("serpette:ledger" in text and sid in text for text in issues.values()):
+                problems.append(f"line {number}: no issue labelled serpette:ledger names {sid}")
         elif what == "discard" and rest.strip():
             pass
         else:

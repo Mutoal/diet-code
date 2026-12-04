@@ -1,4 +1,4 @@
-# Copy to .diet-code/config.yaml in your repository.
+# Copy to .serpette/config.yaml in your repository.
 
 # Lines changed since the last run below which the run is skipped and carried over.
 change_threshold_lines: 200
@@ -14,13 +14,13 @@ max_deep_dives: 3
 # Local platform only for now.
 quiet_day_backlog: 0
 
-# Stop taking new work while this many diet/ branches are waiting for a person to merge.
+# Stop taking new work while this many serpette/ branches are waiting for a person to merge.
 max_open_pulls: 5
 
 # Which lens(es) to load: frontend, backend, data. Leave empty to auto-detect.
 lenses: []
 
-# Where findings are tracked: github, gitlab, or local (files under .diet-code/, nothing leaves the machine).
+# Where findings are tracked: github, gitlab, or local (files under .serpette/, nothing leaves the machine).
 platform: github
 
 # Unreferenced code newer than this is treated as unfinished, not dead.
@@ -47,3 +47,5 @@ models:
   execute: sonnet
   verify: opus
   docs-sync: haiku
+  # the fast-lane verifier confirms a check a script has already run; Opus here was about a fifth of a run's cost
+  fast-lane-verify: sonnet

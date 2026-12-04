@@ -1,0 +1,20 @@
+{
+  "name": "serpette",
+  "interface": {
+    "displayName": "Serpette"
+  },
+  "plugins": [
+    {
+      "name": "serpette",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

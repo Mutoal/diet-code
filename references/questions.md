@@ -4,7 +4,7 @@ Some findings wait on a fact or a decision the repository cannot supply: whether
 
 ## Where the list lives
 
-`.diet-code/questions.md` in the target repo, on every platform. On GitHub and GitLab the same text is also the body of one issue labelled `diet:questions`, so people can answer where they already work; the platform file has the two commands that copy it in and out. Open questions come first, answered ones stay underneath.
+`.serpette/questions.md` in the target repo, on every platform. On GitHub and GitLab the same text is also the body of one issue labelled `serpette:questions`, so people can answer where they already work; the platform file has the two commands that copy it in and out. Open questions come first, answered ones stay underneath.
 
 ```
 ## Q-0c8b1e Does anyone outside this repository still need `backend/app/legacy_export.py`?
@@ -51,16 +51,16 @@ The script answers one of:
 
 ## Picking answers up (start of every run)
 
-`python ../../scripts/questions.py status` lists open and answered questions and, for each finding labelled `diet:needs-human`, one action:
+`python ../../scripts/questions.py status` lists open and answered questions and, for each finding labelled `serpette:needs-human`, one action:
 
 | Action | Meaning | What the orchestrator does |
 | --- | --- | --- |
 | `wait` | A question is still open | Nothing |
-| `close` | Every answer says to leave the code as it is | Close the finding as `diet:rejected`, quoting the answer and the question id |
-| `replan` | Every question is answered and at least one lets the fix proceed | Send the finding to the planner with the answers. The planner rewrites the plan for the chosen option and removes `diet:needs-human`; the finding then goes on to specify like any other |
+| `close` | Every answer says to leave the code as it is | Close the finding as `serpette:rejected`, quoting the answer and the question id |
+| `replan` | Every question is answered and at least one lets the fix proceed | Send the finding to the planner with the answers. The planner rewrites the plan for the chosen option and removes `serpette:needs-human`; the finding then goes on to specify like any other |
 
 `needs_human_without_question` lists waiting findings nobody has been asked about; send those to the planner too. If the script refuses the file as malformed, leave it alone, add no questions this run, and put the script's message at the top of the summary so a person can repair it.
 
 ## Recording answers (docs-sync)
 
-`python ../../scripts/questions.py records` writes one decision record in `docs/decisions/` per answered question that has none. Each carries a line `Answers: <id> <kind> <anchors>`. That line is the durable memory: `add` reads it, so the question is not asked again even if `.diet-code/` is lost. Do not edit or remove it.
+`python ../../scripts/questions.py records` writes one decision record in `docs/decisions/` per answered question that has none. Each carries a line `Answers: <id> <kind> <anchors>`. That line is the durable memory: `add` reads it, so the question is not asked again even if `.serpette/` is lost. Do not edit or remove it.

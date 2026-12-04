@@ -1,30 +1,30 @@
-# diet-code for agents
+# serpette for agents
 
 This repository contains skills for reducing code bloat. If your agent does not load `SKILL.md` skills natively, use this file as the entry point.
 
 ## Entry point
 
-To run a maintenance pass on a repository, read and follow `skills/diet-run/SKILL.md`. It decides which other skills to run and in what order.
+To run a maintenance pass on a repository, read and follow `skills/serpette-run/SKILL.md`. It decides which other skills to run and in what order.
 
 ## Skills
 
 | Skill | Path | Purpose |
 | --- | --- | --- |
-| diet-run | skills/diet-run/SKILL.md | Orchestrator: picks run type, dispatches phases, keeps state |
-| diet-scan | skills/diet-scan/SKILL.md | Reading pass: knowledge defined in more than one place (after `scripts/scan.py`) |
-| diet-triage | skills/diet-triage/SKILL.md | Turn signals into ranked, named hypotheses |
-| diet-investigate | skills/diet-investigate/SKILL.md | Confirm or reject a hypothesis |
-| diet-plan | skills/diet-plan/SKILL.md | Plan safe steps (Mikado graph) |
-| diet-specify | skills/diet-specify/SKILL.md | Write spec, acceptance criteria, issues |
-| diet-execute | skills/diet-execute/SKILL.md | Implement in small reversible steps |
-| diet-verify | skills/diet-verify/SKILL.md | Independently check the goal was met |
-| diet-docs-sync | skills/diet-docs-sync/SKILL.md | Keep docs and names consistent with code |
+| serpette-run | skills/serpette-run/SKILL.md | Orchestrator: picks run type, dispatches phases, keeps state |
+| serpette-scan | skills/serpette-scan/SKILL.md | Reading pass: knowledge defined in more than one place (after `scripts/scan.py`) |
+| serpette-triage | skills/serpette-triage/SKILL.md | Turn signals into ranked, named hypotheses |
+| serpette-investigate | skills/serpette-investigate/SKILL.md | Confirm or reject a hypothesis |
+| serpette-plan | skills/serpette-plan/SKILL.md | Plan safe steps (Mikado graph) |
+| serpette-specify | skills/serpette-specify/SKILL.md | Write spec, acceptance criteria, issues |
+| serpette-execute | skills/serpette-execute/SKILL.md | Implement in small reversible steps |
+| serpette-verify | skills/serpette-verify/SKILL.md | Independently check the goal was met |
+| serpette-docs-sync | skills/serpette-docs-sync/SKILL.md | Keep docs and names consistent with code |
 
 Shared material lives in `references/` (vocabulary, domain lenses, platform commands) and `scripts/` (deterministic checks).
 
 `scripts/fast_lane.py` picks the removals that need no investigation; the rules are in `references/fast-lane.md`.
 
-Run each phase in a fresh session or sub-agent, with only the inputs listed in `skills/diet-run/SKILL.md`. `agents/` holds ready-made sub-agent definitions for Claude Code; they also document which tools each phase should have. The session that verifies a change must not be the one that made it.
+Run each phase in a fresh session or sub-agent, with only the inputs listed in `skills/serpette-run/SKILL.md`. `agents/` holds ready-made sub-agent definitions for Claude Code; they also document which tools each phase should have. The session that verifies a change must not be the one that made it.
 
 ## Rules every phase follows
 

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Rank what the scan found, so the same signals always give the same order.
 
-  rank.py                 group .diet-code/signals.json into candidates, order them,
-                          write .diet-code/ranking.json and print the list
+  rank.py                 group .serpette/signals.json into candidates, order them,
+                          write .serpette/ranking.json and print the list
   rank.py --check FILE    check triage's decisions against that order
 
 Run from the root of the target repository. Nothing here reads a signal's id or its
@@ -42,9 +42,9 @@ import re
 import sys
 from pathlib import Path
 
-from diet_config import load_config
+from serpette_config import load_config
 
-STATE = Path(".diet-code")
+STATE = Path(".serpette")
 SIGNALS = STATE / "signals.json"
 RANKING = STATE / "ranking.json"
 FAMILIES = {"knowledge-drift": "knowledge", "knowledge-duplicate": "knowledge",

@@ -1,9 +1,9 @@
 ---
-name: diet-triage
-description: Turns raw bloat signals into named, ranked refactoring hypotheses using a shared smell vocabulary. Use after diet-scan in a diet-code run, or when someone has scan output and wants to know what is worth fixing first.
+name: serpette-triage
+description: Turns raw bloat signals into named, ranked refactoring hypotheses using a shared smell vocabulary. Use after serpette-scan in a serpette run, or when someone has scan output and wants to know what is worth fixing first.
 ---
 
-# diet-triage
+# serpette-triage
 
 Turn signals into hypotheses a human would recognise, and rank them so the expensive phases only run on what matters.
 
@@ -31,28 +31,28 @@ Three "no" answers make it a candidate to merge into its neighbour or remove. Th
 
 ## Take candidates in the script's order
 
-Run `python ../../scripts/rank.py` (path relative to this skill, run from the target repo root) before anything else. It groups the signals into candidates, orders them by things that can be counted (whether the copies disagree, parts of the system crossed, independent sources agreeing, files), and writes `.diet-code/ranking.json`. The rule is in the script's docstring and nowhere else.
+Run `python ../../scripts/rank.py` (path relative to this skill, run from the target repo root) before anything else. It groups the signals into candidates, orders them by things that can be counted (whether the copies disagree, parts of the system crossed, independent sources agreeing, files), and writes `.serpette/ranking.json`. The rule is in the script's docstring and nowhere else.
 
 Work down that list from rank 1 until `max_deep_dives` candidates are marked to investigate. You do not reorder it and you do not promote a candidate, however strong it looks: in four runs where ranking was a judgement, six different findings were chosen. Your judgement goes into the filters. A candidate is passed over only for one of the reasons `rank.py --reasons` prints (same finding as a higher one, rule of three, new code, weak evidence, already in the ledger), and when unsure you do not skip: an investigation that rejects a finding costs less than a ranking nobody can predict. A decision record saying something is intended is not a reason to skip. Whether the record really covers this case is a judgement, so the finding is investigated, and the investigation rejects it and leaves that on the ledger for later runs.
 
 **New code is not dead code.** Something unreferenced that was added within `dead_code_min_age_days` (from the run plan; 14 by default) is more likely unfinished than abandoned. Hold it in the ledger with its author and date instead of proposing deletion. A new duplicate of existing code is still worth raising straight away.
 
-**The fast lane has gone first.** Signals listed under `groups` in `.diet-code/fast_lane.json` are already being removed: open no hypothesis for them. Signals under `held` are yours to judge as usual, and the reason given there is evidence.
+**The fast lane has gone first.** Signals listed under `groups` in `.serpette/fast_lane.json` are already being removed: open no hypothesis for them. Signals under `held` are yours to judge as usual, and the reason given there is evidence.
 
 Skip anything the findings ledger already holds unless the evidence has changed: an issue, open or closed, whatever its label (rejected, waiting for a person, waiting for a merge), or an entry in the ledger issue. Today's scan will report it again, because nothing is merged until a person merges it. If the evidence has changed, comment on the existing issue; do not open a second one.
 
 ## Output
 
-Write `.diet-code/triage.json`: one entry per candidate, in rank order, down to the last one you investigate.
+Write `.serpette/triage.json`: one entry per candidate, in rank order, down to the last one you investigate.
 
 ```json
 [{"rank": 1, "decision": "investigate"},
  {"rank": 2, "decision": "skip", "reason": "same-finding", "as": 1, "note": "the same pack table, listed as a constant"}]
 ```
 
-Run `python ../../scripts/rank.py --check .diet-code/triage.json`. It refuses a missing decision, a skip without a listed reason and a note, and anything investigated out of order; fix the file and run it again.
+Run `python ../../scripts/rank.py --check .serpette/triage.json`. It refuses a missing decision, a skip without a listed reason and a note, and anything investigated out of order; fix the file and run it again.
 
-Each candidate marked `investigate` becomes an issue labelled `diet:hypothesis` (how to open one on this run's `platform` is in `../../references/platforms/`), with its rank, the counts from `ranking.json`, its signals and supporting signals, and every candidate skipped above it with the reason, so a deviation from the script's order can be seen in the issue. Evidence from a `same-finding` candidate goes into the issue it names. Everything else worth keeping goes in the ledger issue. There is one, labelled `diet:ledger`, for the life of the repository: if it exists, edit it, and never open another. Later runs read it with a script, so keep these sections:
+Each candidate marked `investigate` becomes an issue labelled `serpette:hypothesis` (how to open one on this run's `platform` is in `../../references/platforms/`), with its rank, the counts from `ranking.json`, its signals and supporting signals, and every candidate skipped above it with the reason, so a deviation from the script's order can be seen in the issue. Evidence from a `same-finding` candidate goes into the issue it names. Everything else worth keeping goes in the ledger issue. There is one, labelled `serpette:ledger`, for the life of the repository: if it exists, edit it, and never open another. Later runs read it with a script, so keep these sections:
 
 - `## Queue`: the candidates below the last one you investigate, as a numbered list in the script's rank order, one paragraph each, starting with a bold title and naming the files. A script promotes from the top on later days, so do not open issues for queue entries yourself: add new entries where they rank, add new evidence to an entry in place, and leave lines that start "Promoted to issue" alone.
 - `## Held`: candidates you passed over as `rule-of-three`, `new-code` or `weak-evidence`, each with what would release it.
@@ -60,7 +60,7 @@ Each candidate marked `investigate` becomes an issue labelled `diet:hypothesis` 
 
 ## Account for every signal
 
-A signal that ends up nowhere is lost without a trace, and nobody can tell a decision from an oversight. So every signal in `.diet-code/signals.json` gets exactly one disposition, even the dull ones. Write the ids of the signals behind each hypothesis issue and each ledger item into that issue's text (a line `Signals: S-1a2b3c4d S-5e6f7a8b`), so a later run can match them. Then write `.diet-code/dispositions.txt`, one line per signal, in one of three forms:
+A signal that ends up nowhere is lost without a trace, and nobody can tell a decision from an oversight. So every signal in `.serpette/signals.json` gets exactly one disposition, even the dull ones. Write the ids of the signals behind each hypothesis issue and each ledger item into that issue's text (a line `Signals: S-1a2b3c4d S-5e6f7a8b`), so a later run can match them. Then write `.serpette/dispositions.txt`, one line per signal, in one of three forms:
 
 ```
 S-1a2b3c4d issue 4

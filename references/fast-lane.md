@@ -30,7 +30,7 @@ The script finds the last commit older than `dead_code_min_age_days` and asks th
 
 - **dbt models.** A model builds a table that people and tools can query without the repository knowing. Removing it does not fail: the table goes stale silently. That is the opposite of fail-obvious, so it goes through investigation.
 - **Runtime-only dependencies.** A server started from a command line, a database driver picked by a connection string, a plugin found by name. `runtime-only-packages.txt` lists them by pattern; it errs long.
-- **Anything a rule cannot settle.** Each held item is written to `.diet-code/fast_lane.json` with its reason and stays available to triage.
+- **Anything a rule cannot settle.** Each held item is written to `.serpette/fast_lane.json` with its reason and stays available to triage.
 
 ## Proof where there are no tests
 
@@ -52,4 +52,4 @@ One issue and one pull request per part of the system (top-level folder) and per
 
 ## The lock
 
-The issue body is written by the script and carries a lock: a hash of the baseline commit and the item list. `--check` prints the lock again from `.diet-code/fast_lane.json`; the verifier compares the two. This is the fast lane's frozen-test hash.
+The issue body is written by the script and carries a lock: a hash of the baseline commit and the item list. `--check` prints the lock again from `.serpette/fast_lane.json`; the verifier compares the two. This is the fast lane's frozen-test hash.

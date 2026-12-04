@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """The fast lane: decide, with no model, which removals are safe enough to skip investigation.
 
-  fast_lane.py                  read .diet-code/signals.json; write .diet-code/fast_lane.json and one
-                                issue body per group under .diet-code/fast_lane/
+  fast_lane.py                  read .serpette/signals.json; write .serpette/fast_lane.json and one
+                                issue body per group under .serpette/fast_lane/
   fast_lane.py --check GROUP    check a branch against GROUP's locked list; exit 1 if it fails
                                 (--base and --head default to the recorded baseline and HEAD)
 
@@ -21,11 +21,11 @@ import sys
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from diet_config import load_config
+from serpette_config import load_config
 from unused_deps import IMPORT_NAMES
 
 HERE = Path(__file__).parent
-STATE = Path(".diet-code")
+STATE = Path(".serpette")
 PLAN = STATE / "fast_lane.json"
 RUNTIME_ONLY = [line.split("#")[0].strip() for line in
                 (HERE.parent / "references" / "runtime-only-packages.txt").read_text().splitlines()]
@@ -67,7 +67,7 @@ class Repo:
         self.days = min_age_days
         self.texts = {}
         for path in git("ls-files").splitlines():
-            if not path.startswith(".diet-code/") and Path(path).name not in LOCK_FILES:
+            if not path.startswith(".serpette/") and Path(path).name not in LOCK_FILES:
                 try:
                     self.texts[path] = Path(path).read_text(encoding="utf-8", errors="ignore")
                 except OSError:
@@ -378,7 +378,7 @@ def check(args):
         for name in item["names"]:
             hits = {line.split(":", 1)[1] for line in
                     git("grep", "-I", "-l", "-F", "-w" if exact else "-i", "-e", name, head).splitlines()}
-            for hit in sorted(h for h in hits if Path(h).name not in LOCK_FILES and not h.startswith(".diet-code/")):
+            for hit in sorted(h for h in hits if Path(h).name not in LOCK_FILES and not h.startswith(".serpette/")):
                 problems.append(f"{name} is still named in {hit}")
     print(json.dumps({"group": group["group"], "lock": lock(plan["base"], items), "base": base, "head": head,
                       "pass": not problems, "problems": problems}, indent=1))

@@ -1,6 +1,6 @@
-# Example GitHub Actions workflow. Copy to .github/workflows/diet-code.yml in your repository.
+# Example GitHub Actions workflow. Copy to .github/workflows/serpette.yml in your repository.
 # Requires an ANTHROPIC_API_KEY secret. Branch protection should require a human to merge.
-name: diet-code
+name: serpette
 
 on:
   schedule:
@@ -18,7 +18,7 @@ permissions:
   pull-requests: write
 
 jobs:
-  diet:
+  serpette:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -28,14 +28,14 @@ jobs:
       - name: Decide run type (no model call)
         id: budget
         run: |
-          curl -sSL https://raw.githubusercontent.com/Mutoal/diet-code/main/scripts/change_budget.py -o /tmp/change_budget.py
+          curl -sSL https://raw.githubusercontent.com/Mutoal/serpette/main/scripts/change_budget.py -o /tmp/change_budget.py
           echo "type=$(python3 /tmp/change_budget.py ${{ inputs.full && '--full' || '' }})" >> "$GITHUB_OUTPUT"
 
-      - name: Run diet-code
+      - name: Run serpette
         if: steps.budget.outputs.type != 'skip'
         uses: anthropics/claude-code-action@v1
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
-          plugin_marketplaces: https://github.com/Mutoal/diet-code.git
-          plugins: diet-code@diet-code
-          prompt: "Run diet-run. Run type: ${{ steps.budget.outputs.type }}."
+          plugin_marketplaces: https://github.com/Mutoal/serpette.git
+          plugins: serpette@serpette
+          prompt: "Run serpette-run. Run type: ${{ steps.budget.outputs.type }}."

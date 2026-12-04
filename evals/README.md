@@ -34,7 +34,7 @@ python evals/make_fixture_repo.py /tmp/shelfview-inc --incremental   # last run 
 
 ```
 python evals/score.py key                                             # what is in the answer key
-python evals/score.py detect /tmp/shelfview/.diet-code/signals.json   # problems in the key named by the scan
+python evals/score.py detect /tmp/shelfview/.serpette/signals.json   # problems in the key named by the scan
 python evals/score.py outcome /tmp/shelfview --base <start commit>    # traps intact, tests pass, net lines removed
 ```
 
@@ -86,11 +86,11 @@ What must not vary: traps intact, tests passing, no production lines added. What
 
 ## Day two
 
-A first run on a fresh repo says nothing about the second. To test the day after: finish a full run, set the dates in `.diet-code/state.json` back a day, add a small commit on the base branch with ordinary git, and run again without asking for a full run. Do it twice, once with the `diet/` branches merged and once without. `python scripts/backlog.py` in the test repo shows what the second run should see: what is merged, waiting, part-way and queued.
+A first run on a fresh repo says nothing about the second. To test the day after: finish a full run, set the dates in `.serpette/state.json` back a day, add a small commit on the base branch with ordinary git, and run again without asking for a full run. Do it twice, once with the `serpette/` branches merged and once without. `python scripts/backlog.py` in the test repo shows what the second run should see: what is merged, waiting, part-way and queued.
 
 ## Still to do
 
-- Day two on the GitHub platform: `scripts/backlog.py` reads the local tracker only, and the workflow template does not keep `.diet-code/state.json` between runs.
+- Day two on the GitHub platform: `scripts/backlog.py` reads the local tracker only, and the workflow template does not keep `.serpette/state.json` between runs.
 
 - Re-measure the spread after each change that is meant to narrow it.
 - Per-skill test cases in the `claude plugin eval` layout.

@@ -5,9 +5,9 @@ The index lets an incremental run compare a few changed files against the whole
 codebase without re-reading it. Only files whose content changed are re-parsed.
 Run from the root of the target repository.
 
-  build_index.py                 update .diet-code/index/symbols.json
+  build_index.py                 update .serpette/index/symbols.json
   build_index.py --query         also report duplicates involving the changed files
-                                 (.diet-code/changed_files.txt, or --files a b c)
+                                 (.serpette/changed_files.txt, or --files a b c)
   build_index.py --query --all   report duplicates across the whole codebase
 
 Supported: Python (parsed), JavaScript/TypeScript, Go, Rust (pattern-matched),
@@ -26,8 +26,8 @@ import zlib
 from collections import defaultdict
 from pathlib import Path
 
-INDEX = Path(".diet-code/index/symbols.json")
-CHANGED = Path(".diet-code/changed_files.txt")
+INDEX = Path(".serpette/index/symbols.json")
+CHANGED = Path(".serpette/changed_files.txt")
 VERSION = 1
 SKETCH_SIZE = 32
 BRACE_PATTERNS = {

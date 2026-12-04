@@ -1,9 +1,9 @@
 ---
-name: diet-execute
-description: Implements one specified bloat-removal ticket in small reversible steps and opens a pull request. Use in a diet-code run after specification, or when someone hands over a diet-code ticket to implement.
+name: serpette-execute
+description: Implements one specified bloat-removal ticket in small reversible steps and opens a pull request. Use in a serpette run after specification, or when someone hands over a serpette ticket to implement.
 ---
 
-# diet-execute
+# serpette-execute
 
 Implement the sub-issues in order, smallest safe step at a time.
 
@@ -18,8 +18,8 @@ Implement the sub-issues in order, smallest safe step at a time.
 
 ## Fast-lane issues
 
-An issue labelled `diet:fast-lane` lists items to delete. Delete exactly those, one commit per item, on a branch whose name ends with the group's branch suffix (`fast-<group>`, after the usual prefix); the script uses that name to see the change is still open. Remove a dependency with the package manager's own command when a lock file sits beside the manifest, so the tool rewrites the lock. Before opening the pull request, run `python ../../scripts/fast_lane.py --check <group>` and make it pass by deleting less or reverting, never by editing other code. An item that will not go by deletion alone stays, with a comment on the issue.
+An issue labelled `serpette:fast-lane` lists items to delete. Delete exactly those, one commit per item, on a branch whose name ends with the group's branch suffix (`fast-<group>`, after the usual prefix); the script uses that name to see the change is still open. Remove a dependency with the package manager's own command when a lock file sits beside the manifest, so the tool rewrites the lock. Before opening the pull request, run `python ../../scripts/fast_lane.py --check <group>` and make it pass by deleting less or reverting, never by editing other code. An item that will not go by deletion alone stays, with a comment on the issue.
 
 ## Output
 
-A pull request linking the issue, with the Mikado steps as commits. Label the issue `diet:in-progress`. Never merge it yourself.
+A pull request linking the issue, with the Mikado steps as commits. Label the issue `serpette:in-progress`. Never merge it yourself.

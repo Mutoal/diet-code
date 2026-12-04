@@ -33,13 +33,13 @@ def main():
 
     def lane(*extra):
         run(sys.executable, str(ROOT / "scripts/fast_lane.py"), *TODAY, *extra)
-        plan = json.loads((repo / ".diet-code/fast_lane.json").read_text())
+        plan = json.loads((repo / ".serpette/fast_lane.json").read_text())
         taken = {g["group"]: [f"{i['path']} {i['name']}".strip() for i in g["items"]] for g in plan["groups"]}
         return plan, taken, {h["item"]: h["reason"] for h in plan["held"]}
 
     subprocess.run([sys.executable, str(ROOT / "evals/make_fixture_repo.py"), str(repo)], check=True, capture_output=True)
     run(sys.executable, str(ROOT / "scripts/scan.py"), "--full")
-    signals_file = repo / ".diet-code/signals.json"
+    signals_file = repo / ".serpette/signals.json"
     signals = json.loads(signals_file.read_text())
     expect("scan ran every outside tool", not any(s["kind"] == "tooling" for s in signals))
 
@@ -47,9 +47,9 @@ def main():
     expect("takes exactly the answer key's list", taken == spec.FAST_LANE_TAKE, json.dumps(taken))
     expect("holds everything the key says to hold", set(spec.FAST_LANE_HOLD) <= set(held), str(sorted(held)))
     expect("order_totals.py is held for its age", "within the last 14 days" in held.get("backend/app/order_totals.py", ""))
-    first = (repo / ".diet-code/fast_lane.json").read_bytes()
+    first = (repo / ".serpette/fast_lane.json").read_bytes()
     lane()
-    expect("a second run writes the same file", first == (repo / ".diet-code/fast_lane.json").read_bytes())
+    expect("a second run writes the same file", first == (repo / ".serpette/fast_lane.json").read_bytes())
 
     # The traps, as if a tool had flagged each one as unused.
     fake = [{"id": f"S-trap{n}", "kind": "dead-code", "source": "vulture", "subject": "", "locations": [where],
@@ -66,7 +66,7 @@ def main():
     signals_file.write_text(json.dumps(signals))
 
     # Switch, cap, keep list.
-    config = repo / ".diet-code/config.yaml"
+    config = repo / ".serpette/config.yaml"
     original = config.read_text()
     for setting, test in [
         ("fast_lane: off\n", lambda p, t, h: not p["enabled"] and not t),
@@ -87,7 +87,7 @@ def main():
     def commit(message):
         run("git", "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qam", message)
 
-    run("git", "checkout", "-q", "-b", "diet/001-fast-frontend-code")
+    run("git", "checkout", "-q", "-b", "serpette/001-fast-frontend-code")
     run("git", "rm", "-q", "frontend/src/components/PromoBanner.tsx")
     target = repo / "frontend/src/utils/format.ts"
     target.write_text(target.read_text().split("\nexport function formatCaseWeightKg")[0])
@@ -101,13 +101,13 @@ def main():
     _, taken, held = lane()
     expect("an open fast-lane branch holds its group", "frontend-code" not in taken and len(taken) == 3)
 
-    run("git", "checkout", "-q", "-b", "diet/002-fast-backend-code")
+    run("git", "checkout", "-q", "-b", "serpette/002-fast-backend-code")
     run("git", "rm", "-q", "backend/app/legacy_export.py", "backend/app/retailer_adapters/valuco.py")
     commit("remove too much")
     expect("check fails when a trap file is deleted", not check("backend-code")["pass"])
     run("git", "checkout", "-q", "main")
 
-    run("git", "checkout", "-q", "-b", "diet/003-fast-frontend-dependencies")
+    run("git", "checkout", "-q", "-b", "serpette/003-fast-frontend-dependencies")
     manifest = repo / "frontend/package.json"
     manifest.write_text("".join(l for l in manifest.read_text().splitlines(True) if "axios" not in l and "moment" not in l))
     commit("remove deps")

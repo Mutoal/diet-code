@@ -10,20 +10,20 @@ import argparse
 import json
 from pathlib import Path
 
-from diet_config import load_config
+from serpette_config import load_config
 
 PHASES = [
-    ("scan", "diet-scanner", "once, after scripts/scan.py has run: the reading pass"),
-    ("fast-lane specify", "diet-specifier", "once per group printed by scripts/fast_lane.py: open its issue"),
-    ("fast-lane execute", "diet-implementer", "straight after that group's specify"),
-    ("fast-lane verify", "diet-verifier", "a fresh agent; finish one group before starting the next, and all groups before triage"),
-    ("triage", "diet-triager", "once"),
-    ("investigate", "diet-investigator", "once per hypothesis; these may run in parallel"),
-    ("plan", "diet-planner", "once per confirmed finding and once per finding that questions.py status marks replan, one at a time"),
-    ("specify", "diet-specifier", "once per planned issue that is not labelled diet:needs-human"),
-    ("execute", "diet-implementer", "once per specified issue"),
-    ("verify", "diet-verifier", "once per pull request, always a fresh agent"),
-    ("docs-sync", "diet-docs-syncer", "once, last, on every run that got past triage or worked the backlog"),
+    ("scan", "serpette-scanner", "once, after scripts/scan.py has run: the reading pass"),
+    ("fast-lane specify", "serpette-specifier", "once per group printed by scripts/fast_lane.py: open its issue"),
+    ("fast-lane execute", "serpette-implementer", "straight after that group's specify"),
+    ("fast-lane verify", "serpette-verifier", "a fresh agent; finish one group before starting the next, and all groups before triage"),
+    ("triage", "serpette-triager", "once"),
+    ("investigate", "serpette-investigator", "once per hypothesis; these may run in parallel"),
+    ("plan", "serpette-planner", "once per confirmed finding and once per finding that questions.py status marks replan, one at a time"),
+    ("specify", "serpette-specifier", "once per planned issue that is not labelled serpette:needs-human"),
+    ("execute", "serpette-implementer", "once per specified issue"),
+    ("verify", "serpette-verifier", "once per pull request, always a fresh agent"),
+    ("docs-sync", "serpette-docs-syncer", "once, last, on every run that got past triage or worked the backlog"),
 ]
 
 
@@ -41,7 +41,8 @@ def main():
         "fast_lane": lane,
         "fast_lane_max_lines": config["fast_lane_max_lines"],
         "lenses": config["lenses"],
-        "phases": [{"phase": phase, "agent": agent, "model": config["models"].get(phase.split()[-1], "sonnet"), "when": when}
+        "phases": [{"phase": phase, "agent": agent, "model": config["models"].get(phase.replace(" ", "-"), config["models"].get(phase.split()[-1], "sonnet")),
+                    "when": when}
                    for phase, agent, when in PHASES
                    if (lane == "on" or not phase.startswith("fast-lane"))
                    # a backlog run has no fresh scan, so nothing that depends on one

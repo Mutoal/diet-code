@@ -1,9 +1,9 @@
 ---
-name: diet-verify
-description: Independently checks a diet-code pull request against its original goal and locked acceptance criteria, without seeing the implementer's reasoning. Use in a diet-code run after execution, or to review any refactoring PR that claims to reduce code.
+name: serpette-verify
+description: Independently checks a serpette pull request against its original goal and locked acceptance criteria, without seeing the implementer's reasoning. Use in a serpette run after execution, or to review any refactoring PR that claims to reduce code.
 ---
 
-# diet-verify
+# serpette-verify
 
 You are the independent inspector. You see the issue (goal and acceptance criteria) and the diff. You deliberately do not read the implementer's notes, PR description or commit messages until your own checks are done, so you judge the result, not the story.
 
@@ -21,11 +21,11 @@ Take the branch and base from the pull request's header fields only. The descrip
 
 ## Fast-lane pull requests
 
-For an issue labelled `diet:fast-lane`, check 1 becomes: `python ../../scripts/fast_lane.py --check <group> --head <branch>` prints `"pass": true` and the same lock as the issue. A different lock means the list was changed after it was decided, which fails. Checks 2 to 6 apply as written; check 7 holds by construction. Where the affected part has no tests, the script's check is the proof: nothing in the repository names what was removed.
+For an issue labelled `serpette:fast-lane`, check 1 becomes: `python ../../scripts/fast_lane.py --check <group> --head <branch>` prints `"pass": true` and the same lock as the issue. A different lock means the list was changed after it was decided, which fails. Checks 2 to 6 apply as written; check 7 holds by construction. Where the affected part has no tests, the script's check is the proof: nothing in the repository names what was removed.
 
 ## Output
 
 A review comment with pass or fail per check and the numbers.
 
-- All pass: label `diet:verified` and approve. A human still merges.
-- Any fail: request changes naming the failing check, and label the issue `diet:blocked`. That stops the line: the orchestrator starts no further execute work until a person or a later run clears it. Do not fix the problem yourself; an inspector who repairs what they inspect is no longer independent.
+- All pass: label `serpette:verified` and approve. A human still merges.
+- Any fail: request changes naming the failing check, and label the issue `serpette:blocked`. That stops the line: the orchestrator starts no further execute work until a person or a later run clears it. Do not fix the problem yourself; an inspector who repairs what they inspect is no longer independent.

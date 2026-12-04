@@ -1,11 +1,11 @@
-"""Settings for a diet-code run: defaults, overridden by .diet-code/config.yaml.
+"""Settings for a serpette run: defaults, overridden by .serpette/config.yaml.
 
 Reads the small subset of YAML the config uses (top-level `key: value`, one nested
 block, inline lists) so the scripts need nothing installed.
 """
 from pathlib import Path
 
-CONFIG = Path(".diet-code/config.yaml")
+CONFIG = Path(".serpette/config.yaml")
 DEFAULTS = {
     "change_threshold_lines": 200,
     "full_run_every_days": 30,
@@ -21,7 +21,8 @@ DEFAULTS = {
     # scan stays on sonnet: haiku named every planted problem in 16 of 16 reading passes, but 3 mislabelled a drift
     # as agreeing and 4 cited lines that do not exist (sonnet: 0 of 6 for both). See evals/RESULTS.md.
     "models": {"scan": "sonnet", "triage": "sonnet", "investigate": "sonnet", "plan": "opus",
-               "specify": "sonnet", "execute": "sonnet", "verify": "opus", "docs-sync": "haiku"},
+               "specify": "sonnet", "execute": "sonnet", "verify": "opus", "docs-sync": "haiku",
+               "fast-lane-verify": "sonnet"},
 }
 
 

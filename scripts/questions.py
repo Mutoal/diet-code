@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Questions for a person: one list per repository, and the answers that came back.
 
-The list is `.diet-code/questions.md` (format in references/questions.md). This script
+The list is `.serpette/questions.md` (format in references/questions.md). This script
 is the only writer apart from the person answering, so the format, the wording of the
 fixed parts and the test for "the same question" do not vary from run to run.
 
@@ -22,9 +22,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-FILE = Path(".diet-code/questions.md")
+FILE = Path(".serpette/questions.md")
 DECISIONS = Path("docs/decisions")
-ISSUES = Path(".diet-code/issues")
+ISSUES = Path(".serpette/issues")
 
 # kind -> (question, fixed options as (text, effect)). None means the planner supplies it.
 KINDS = {
@@ -35,7 +35,7 @@ KINDS = {
 }
 HEADER = """# Questions for a person
 
-diet-code cannot settle these from the repository. To answer, put an `x` in one box
+serpette cannot settle these from the repository. To answer, put an `x` in one box
 (`- [x]`) or write after `Answer:`. Leave the other lines as they are. The next run
 records your answer in `docs/decisions/` and does not ask again.
 """
@@ -166,7 +166,7 @@ def save(questions):
 
 
 def recorded():
-    """Answers already in decision records: the memory that survives a lost .diet-code folder."""
+    """Answers already in decision records: the memory that survives a lost .serpette folder."""
     found = []
     for path in sorted(DECISIONS.glob("*.md")) if DECISIONS.is_dir() else []:
         for qid, kind, about in ANSWERS_LINE.findall(path.read_text()):
@@ -204,7 +204,7 @@ def needs_human(arg):
     found = []
     for path in sorted(ISSUES.glob("*.md")) if ISSUES.is_dir() else []:
         head = path.read_text().split("---")[1] if path.read_text().startswith("---") else ""
-        if "diet:needs-human" in head and re.search(r"^state:\s*open", head, re.M):
+        if "serpette:needs-human" in head and re.search(r"^state:\s*open", head, re.M):
             found.append((re.search(r"^id:\s*(\S+)", head, re.M) or [None, path.name[:3]])[1])
     return found
 
@@ -316,7 +316,7 @@ def cmd_records(args):
             f"# {number}. {q['question']}\n\nDate: {args.date}\n\n"
             f"Answers: {q['id']} {q['Kind']} {', '.join(q['about'])}\n\n"
             f"## Context\n\n{q.get('Why it matters', '')}\n\n"
-            f"diet-code asked this for finding {q['Finding']} on {q.get('Asked', 'an earlier run')}; "
+            f"serpette asked this for finding {q['Finding']} on {q.get('Asked', 'an earlier run')}; "
             f"the repository could not settle it.\n\n"
             f"## Decision\n\n{answer(q)}\n\n"
             f"## Consequences\n\nThe `Answers:` line stops later runs asking this again. "
@@ -360,8 +360,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
     p = sub.add_parser("status")
-    p.add_argument("--needs-human", help="comma-separated open findings labelled diet:needs-human; "
-                                         "read from .diet-code/issues/ when left out")
+    p.add_argument("--needs-human", help="comma-separated open findings labelled serpette:needs-human; "
+                                         "read from .serpette/issues/ when left out")
     p = sub.add_parser("add")
     p.add_argument("--kind", required=True, choices=list(KINDS))
     p.add_argument("--about", required=True, action="append", help="path or path#name; repeat for each place")

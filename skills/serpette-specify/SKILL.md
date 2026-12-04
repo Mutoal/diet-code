@@ -1,9 +1,9 @@
 ---
-name: diet-specify
-description: Writes the spec and locked acceptance criteria for a planned bloat removal and breaks it into an issue with sub-issues. Use in a diet-code run after planning, or when someone wants a refactor turned into well-scoped tickets.
+name: serpette-specify
+description: Writes the spec and locked acceptance criteria for a planned bloat removal and breaks it into an issue with sub-issues. Use in a serpette run after planning, or when someone wants a refactor turned into well-scoped tickets.
 ---
 
-# diet-specify
+# serpette-specify
 
 Fix the target before anyone starts building. Whoever implements must not be able to move the goalposts.
 
@@ -21,11 +21,11 @@ Each acceptance criterion names the evidence it comes from (the signal and the c
 
 ## Tickets
 
-Create the parent issue and one sub-issue per Mikado step (see `../../references/platforms/` for the commands). Label the parent `diet:specified`.
+Create the parent issue and one sub-issue per Mikado step (see `../../references/platforms/` for the commands). Label the parent `serpette:specified`.
 
 ## Fast-lane groups
 
-When you are given a fast-lane issue body file instead of a planned issue, `scripts/fast_lane.py` has already written the spec, and its acceptance criteria are a check the same script runs. Open one issue with the file's first line as the title and the rest as the body, unchanged, labelled `diet:fast-lane` and `diet:specified`. Write no sub-issues and no tests, and add or remove no item: the list was decided by rules, and a list that a model can adjust is no longer the same from run to run. Report the issue number.
+When you are given a fast-lane issue body file instead of a planned issue, `scripts/fast_lane.py` has already written the spec, and its acceptance criteria are a check the same script runs. Open one issue with the file's first line as the title and the rest as the body, unchanged, labelled `serpette:fast-lane` and `serpette:specified`. Write no sub-issues and no tests, and add or remove no item: the list was decided by rules, and a list that a model can adjust is no longer the same from run to run. Report the issue number.
 
 ## Locking
 

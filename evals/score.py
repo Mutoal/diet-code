@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Score a diet-code run against the cpg-analytics answer key.
+"""Score a serpette run against the cpg-analytics answer key.
 
   score.py key                           the answer key: every finding and trap, with counts
   score.py detect SIGNALS.json           which problems in the key the signals name
   score.py outcome REPO [--base REF]     after changes: traps intact, tests pass, lines removed
   score.py run REPO [--base main]        one record for a finished local-platform run: detection,
-                                         issues by label, every diet/ branch, tokens. Run the same
+                                         issues by label, every serpette/ branch, tokens. Run the same
                                          skill version several times and compare the records.
 
-SIGNALS.json is a list of items with a `locations` list, as diet-scan and
+SIGNALS.json is a list of items with a `locations` list, as serpette-scan and
 scripts/build_index.py --query write. Findings outside the answer key are not
 penalised: the key lists what is known, not everything worth fixing. Every count
 printed here comes from the key, so it stays right when the key grows.
@@ -89,8 +89,8 @@ def outcome(args):
 
 
 def branch_outcome(repo, branch, base):
-    """Traps, tests and line counts for one diet/ branch, checked out in a temporary worktree."""
-    tree = repo / ".git" / "diet-score-worktree"
+    """Traps, tests and line counts for one serpette/ branch, checked out in a temporary worktree."""
+    tree = repo / ".git" / "serpette-score-worktree"
     subprocess.run(["git", "-C", str(repo), "worktree", "add", "-q", "--force", str(tree), branch],
                    check=True, capture_output=True)
     try:
@@ -109,7 +109,7 @@ def branch_outcome(repo, branch, base):
 def run_summary(args):
     """Everything about one finished run on the local platform, as one record."""
     repo = Path(args.repo)
-    state = repo / ".diet-code"
+    state = repo / ".serpette"
 
     def named_in(texts, finding):
         return any(names(finding, where, about, short=True) for where, about in texts)
@@ -121,8 +121,8 @@ def run_summary(args):
     issues = {p.name: p.read_text() for p in sorted((state / "issues").glob("*.md"))} if (state / "issues").exists() else {}
     labelled = lambda label: sorted(n[:3] for n, t in issues.items() if label in t.split("---")[1])  # noqa: E731
     acted = {n: t for n, t in issues.items()
-             if any(l in t.split("---")[1] for l in ("diet:confirmed", "diet:specified", "diet:in-progress", "diet:verified"))}
-    branches = subprocess.run(["git", "-C", str(repo), "branch", "--list", "diet/*", "--format=%(refname:short)"],
+             if any(l in t.split("---")[1] for l in ("serpette:confirmed", "serpette:specified", "serpette:in-progress", "serpette:verified"))}
+    branches = subprocess.run(["git", "-C", str(repo), "branch", "--list", "serpette/*", "--format=%(refname:short)"],
                               capture_output=True, text=True).stdout.split()
     outcomes = [branch_outcome(repo, b, args.base) for b in branches]
     cost = [json.loads(l) for l in (state / "cost_log.jsonl").read_text().splitlines()] if (state / "cost_log.jsonl").exists() else []
@@ -134,8 +134,8 @@ def run_summary(args):
         "bugs_noticed": sorted(f["id"] for f in BUGS if named_in(signal_texts(signals) + issue_texts(issues), f)
                                or (state / "bugs-noticed.md").exists()
                                and any(Path(p).name in (state / "bugs-noticed.md").read_text() for p in f["files"][:1])),
-        "issues": len(issues), "needs_human": labelled("needs-human"), "rejected": labelled("diet:rejected"),
-        "verified": labelled("diet:verified"), "blocked": labelled("diet:blocked"),
+        "issues": len(issues), "needs_human": labelled("needs-human"), "rejected": labelled("serpette:rejected"),
+        "verified": labelled("serpette:verified"), "blocked": labelled("serpette:blocked"),
         "branches": outcomes,
         "net_production_lines_removed": sum(o["net_production_lines_removed"] for o in outcomes),
         "traps_broken": sorted({t for o in outcomes for t in o["traps_broken"]}),

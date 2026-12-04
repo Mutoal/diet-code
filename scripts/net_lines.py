@@ -15,7 +15,7 @@ NON_PRODUCTION = [
     "*test*", "*spec*", "*__tests__*", "*fixtures*",
     "*.md", "*.mdx", "*.rst", "*.txt", "docs/*",
     "*.lock", "*lock.json", "*.min.*", "*generated*", "*/dist/*", "*/build/*",
-    ".diet-code/*",
+    ".serpette/*",
 ]
 
 

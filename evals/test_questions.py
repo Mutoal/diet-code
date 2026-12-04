@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "questions.py"
-ISSUE = "---\nid: {id}\ntitle: t\nlabels: [diet:confirmed, diet:needs-human]\nstate: open\nparent:\n---\n\nBody\n"
+ISSUE = "---\nid: {id}\ntitle: t\nlabels: [serpette:confirmed, serpette:needs-human]\nstate: open\nparent:\n---\n\nBody\n"
 
 
 class QuestionsTest(unittest.TestCase):
@@ -28,8 +28,8 @@ class QuestionsTest(unittest.TestCase):
         for command in (["git", "init", "-q"], ["git", "add", "."], ["git", "commit", "-qm", "init"]):
             subprocess.run(command, cwd=self.repo, env=env, check=True)
         for number in ("003", "004"):
-            (self.repo / ".diet-code/issues").mkdir(parents=True, exist_ok=True)
-            (self.repo / f".diet-code/issues/{number}-x.md").write_text(ISSUE.format(id=number))
+            (self.repo / ".serpette/issues").mkdir(parents=True, exist_ok=True)
+            (self.repo / f".serpette/issues/{number}-x.md").write_text(ISSUE.format(id=number))
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -51,7 +51,7 @@ class QuestionsTest(unittest.TestCase):
                                "--date", "2026-12-03", *flags, code=code)
 
     def file(self):
-        return self.repo / ".diet-code/questions.md"
+        return self.repo / ".serpette/questions.md"
 
     def tick(self, qid, letter):
         head, _, rest = self.file().read_text().partition(f"## {qid}")
