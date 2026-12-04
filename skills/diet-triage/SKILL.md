@@ -39,7 +39,7 @@ Work down that list from rank 1 until `max_deep_dives` candidates are marked to 
 
 **The fast lane has gone first.** Signals listed under `groups` in `.diet-code/fast_lane.json` are already being removed: open no hypothesis for them. Signals under `held` are yours to judge as usual, and the reason given there is evidence.
 
-Skip anything already closed as rejected in the findings ledger unless the evidence has changed.
+Skip anything the findings ledger already holds unless the evidence has changed: an issue, open or closed, whatever its label (rejected, waiting for a person, waiting for a merge), or an entry in the ledger issue. Today's scan will report it again, because nothing is merged until a person merges it. If the evidence has changed, comment on the existing issue; do not open a second one.
 
 ## Output
 
@@ -52,7 +52,11 @@ Write `.diet-code/triage.json`: one entry per candidate, in rank order, down to 
 
 Run `python ../../scripts/rank.py --check .diet-code/triage.json`. It refuses a missing decision, a skip without a listed reason and a note, and anything investigated out of order; fix the file and run it again.
 
-Each candidate marked `investigate` becomes an issue labelled `diet:hypothesis` (how to open one on this run's `platform` is in `../../references/platforms/`), with its rank, the counts from `ranking.json`, its signals and supporting signals, and every candidate skipped above it with the reason, so a deviation from the script's order can be seen in the issue. Evidence from a `same-finding` candidate goes into the issue it names. Everything else worth keeping goes in one ledger issue labelled `diet:ledger`, not one each: skipped candidates with their reasons, and the rest of the list in rank order, so the next run can start from it.
+Each candidate marked `investigate` becomes an issue labelled `diet:hypothesis` (how to open one on this run's `platform` is in `../../references/platforms/`), with its rank, the counts from `ranking.json`, its signals and supporting signals, and every candidate skipped above it with the reason, so a deviation from the script's order can be seen in the issue. Evidence from a `same-finding` candidate goes into the issue it names. Everything else worth keeping goes in the ledger issue. There is one, labelled `diet:ledger`, for the life of the repository: if it exists, edit it, and never open another. Later runs read it with a script, so keep these sections:
+
+- `## Queue`: the candidates below the last one you investigate, as a numbered list in the script's rank order, one paragraph each, starting with a bold title and naming the files. A script promotes from the top on later days, so do not open issues for queue entries yourself: add new entries where they rank, add new evidence to an entry in place, and leave lines that start "Promoted to issue" alone.
+- `## Held`: candidates you passed over as `rule-of-three`, `new-code` or `weak-evidence`, each with what would release it.
+- `## Rejected`: false positives and deliberate designs, with the reason, so they are not raised again.
 
 ## Account for every signal
 

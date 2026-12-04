@@ -6,8 +6,8 @@ Everything lives under `.diet-code/` in the target repo. Keep that folder out of
 
 | Operation | How |
 | --- | --- |
-| List findings | Read `.diet-code/issues/*.md` |
-| Ledger issue | An issue file with `labels: [diet:ledger]` |
+| List findings | `python scripts/backlog.py` (in the plugin folder): the tracker sorted into blocked, waiting for a person, waiting for a merge, part-way, rejected and queued |
+| Ledger issue | The one issue file with `labels: [diet:ledger]`, kept for the life of the repository, with `## Queue`, `## Held` and `## Rejected` sections |
 | Open issue | Write `.diet-code/issues/<NNN>-<slug>.md`, numbered from 001 |
 | Create sub-issue | A new issue file with `parent: <NNN>` |
 | Comment | Append under `## Comments` with a `### <phase>, <date>` heading |
@@ -50,6 +50,8 @@ status: open
 
 What changed, step by step, with the commit for each step.
 ```
+
+Pull `status` is `open` until a person merges the branch; `backlog.py` then sets it to `merged` and closes the issue and its sub-issues. An ordinary merge and a squash merge are both recognised.
 
 Never merge a `diet/` branch and never delete one. Return to the base branch when a phase finishes, so the next phase starts from a known place. A person reviews the branches and merges what they want.
 

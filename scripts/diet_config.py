@@ -10,6 +10,8 @@ DEFAULTS = {
     "change_threshold_lines": 200,
     "full_run_every_days": 30,
     "max_deep_dives": 3,
+    "quiet_day_backlog": 0,
+    "max_open_pulls": 5,
     "dead_code_min_age_days": 14,
     "fast_lane": "on",
     "fast_lane_max_lines": 300,

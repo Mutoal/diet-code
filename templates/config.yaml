@@ -9,6 +9,14 @@ full_run_every_days: 30
 # Maximum hypotheses that go on to investigation in one run.
 max_deep_dives: 3
 
+# Quiet days (changes under the threshold): how many earlier findings to work on from the ledger.
+# 0 keeps a quiet day free: nothing runs, and the ledger waits for the next incremental or full run.
+# Local platform only for now.
+quiet_day_backlog: 0
+
+# Stop taking new work while this many diet/ branches are waiting for a person to merge.
+max_open_pulls: 5
+
 # Which lens(es) to load: frontend, backend, data. Leave empty to auto-detect.
 lenses: []
 

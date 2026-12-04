@@ -3,8 +3,10 @@
 
 The orchestrator follows this output instead of working the order, models and
 limits out for itself, so two runs with the same config are set up the same way.
-Run from the root of the target repository.
+Run from the root of the target repository. With --run-type backlog the scan and
+triage phases are left out: a backlog run works on findings earlier runs already made.
 """
+import argparse
 import json
 from pathlib import Path
 
@@ -21,23 +23,29 @@ PHASES = [
     ("specify", "diet-specifier", "once per planned issue that is not labelled diet:needs-human"),
     ("execute", "diet-implementer", "once per specified issue"),
     ("verify", "diet-verifier", "once per pull request, always a fresh agent"),
-    ("docs-sync", "diet-docs-syncer", "once, last, on every run that got past triage"),
+    ("docs-sync", "diet-docs-syncer", "once, last, on every run that got past triage or worked the backlog"),
 ]
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--run-type", choices=["backlog", "incremental", "full"], default="full")
+    backlog = parser.parse_args().run_type == "backlog"
     config = load_config()
     lane = "off" if str(config["fast_lane"]).lower() in ("off", "false", "no", "0") else "on"
     print(json.dumps({
         "scripts": str(Path(__file__).resolve().parent),
         "platform": config["platform"],
-        "max_deep_dives": config["max_deep_dives"],
+        "max_deep_dives": config["quiet_day_backlog"] if backlog else config["max_deep_dives"],
         "dead_code_min_age_days": config["dead_code_min_age_days"],
         "fast_lane": lane,
         "fast_lane_max_lines": config["fast_lane_max_lines"],
         "lenses": config["lenses"],
         "phases": [{"phase": phase, "agent": agent, "model": config["models"].get(phase.split()[-1], "sonnet"), "when": when}
-                   for phase, agent, when in PHASES if lane == "on" or not phase.startswith("fast-lane")],
+                   for phase, agent, when in PHASES
+                   if (lane == "on" or not phase.startswith("fast-lane"))
+                   # a backlog run has no fresh scan, so nothing that depends on one
+                   and not (backlog and (phase in ("scan", "triage") or phase.startswith("fast-lane")))],
     }, indent=2))
 
 

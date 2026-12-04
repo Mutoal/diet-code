@@ -84,7 +84,13 @@ What must not vary: traps intact, tests passing, no production lines added. What
 
 `python evals/test_questions.py` checks `scripts/questions.py` without a model: fixed format, the same question recognised under different wording, answers turned into decision records, and a malformed file refused.
 
+## Day two
+
+A first run on a fresh repo says nothing about the second. To test the day after: finish a full run, set the dates in `.diet-code/state.json` back a day, add a small commit on the base branch with ordinary git, and run again without asking for a full run. Do it twice, once with the `diet/` branches merged and once without. `python scripts/backlog.py` in the test repo shows what the second run should see: what is merged, waiting, part-way and queued.
+
 ## Still to do
+
+- Day two on the GitHub platform: `scripts/backlog.py` reads the local tracker only, and the workflow template does not keep `.diet-code/state.json` between runs.
 
 - Re-measure the spread after each change that is meant to narrow it.
 - Per-skill test cases in the `claude plugin eval` layout.
