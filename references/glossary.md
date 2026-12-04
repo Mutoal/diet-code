@@ -51,7 +51,12 @@ Shared vocabulary for all diet-code skills. Using the same words across runs, is
 - **Muda** (lean): waste. Over-production = generated code nobody needs.
 - **Kaizen**: small continuous improvement. The daily run.
 - **Poka-yoke**: mistake-proofing. Automated checks before each commit.
-- **Jidoka**: stop the line when a defect appears.
+- **Jidoka**: stop the line when a defect appears. A failed verification blocks further execute work.
 - **Value engineering**: list the functions a thing performs; cut cost that serves no function.
-- **Design for assembly**: reduce part count; every part must justify existing.
+- **Design for assembly**: reduce part count; every part must justify existing separately (different reason to change, a real boundary, or independent testing/replacement).
+- **Shearing layers** (Brand): parts of a system change at different rates. Do not merge fast-changing and slow-changing code; shared knowledge lives in the stable layer.
+- **Traceability** (systems engineering): every change links back to a requirement, and every requirement to its evidence.
+- **Interface control**: public interfaces are listed and changed only on purpose.
+- **Baseline** (configuration management): the known-good commit a change is measured against.
+- **Normal accidents** (Perrow): tight coupling plus many interactions makes surprising failures likely. A risk signal in triage.
 - **Axiomatic design** (Suh): independence axiom (one element per function) and information axiom (the best design needs the least information to understand).

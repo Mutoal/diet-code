@@ -22,9 +22,12 @@ To run a maintenance pass on a repository, read and follow `skills/diet-run/SKIL
 
 Shared material lives in `references/` (vocabulary, domain lenses, platform commands) and `scripts/` (deterministic checks).
 
+Run each phase in a fresh session or sub-agent, with only the inputs listed in `skills/diet-run/SKILL.md`. `agents/` holds ready-made sub-agent definitions for Claude Code; they also document which tools each phase should have. The session that verifies a change must not be the one that made it.
+
 ## Rules every phase follows
 
 - Prefer deletion. The best change removes code and keeps behaviour.
 - Do not remove anything until you know why it exists.
 - Never edit the acceptance criteria or frozen tests of the task you are implementing.
 - Report numbers from `scripts/`, not from your own estimate.
+- If verification fails or tests are already failing, stop making changes and report it.

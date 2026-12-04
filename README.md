@@ -22,7 +22,7 @@ diet-run (orchestrator)
   -> diet-docs-sync    docs and names match the code
 ```
 
-Each phase runs as a separate sub-agent with only the permissions it needs. The goal and acceptance criteria are written before implementation and the implementer cannot change them. Metrics come from scripts, not from an agent's own report.
+Each phase runs as a separate sub-agent (defined in `agents/`) with only the tools it needs. The goal and acceptance criteria are written before implementation and the implementer cannot change them. The verifier sees the goal and the diff, has no editing tools, and a failed verification stops further changes until it is cleared. Metrics come from scripts, not from an agent's own report: net production lines removed, duplicates found, and cost per phase.
 
 ### Keeping it cheap
 

@@ -1,5 +1,6 @@
 {
   "name": "diet-code",
+  "description": "Skills that find and remove code bloat left by AI agent coding.",
   "owner": {
     "name": "Mutoal"
   },

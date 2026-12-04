@@ -13,16 +13,28 @@ Use the terms in `../../references/glossary.md` so issues read consistently acro
 
 A hypothesis is a claim that can be proven wrong, e.g. "`formatPrice` in `web/` and `api/` encode the same rounding rule; only the API version is used."
 
+## Filters before ranking
+
+**Rule of three.** Two similar pieces of code are not yet a pattern, and a shared abstraction built from two examples usually fits neither. With two copies, record the pair in the ledger and hold. Go ahead when there are three or more, when the copies have already drifted apart by accident, or when one copy is unused (that is dead code, and deleting it needs no abstraction).
+
+**Part count (design for assembly).** Every file, module, layer and wrapper must justify existing separately. Ask of each candidate:
+
+1. Does it change for a different reason, or at a different rate, than its neighbour?
+2. Does it have to be separate (a runtime, deployment or ownership boundary)?
+3. Does it need to be separate to be tested or replaced on its own?
+
+Three "no" answers make it a candidate to merge into its neighbour or remove. This is how shallow modules and pass-through layers get found.
+
 ## Rank by value (value engineering)
 
-For each, ask: what function does this code serve, and what does it cost to keep? Then estimate:
+For each remaining hypothesis ask what function the code serves and what it costs to keep, then estimate:
 
 - **Payoff**: production lines likely removed, cognitive load reduced, places a future change would have to touch.
-- **Risk**: test coverage nearby, how central the code is.
+- **Risk**: test coverage nearby, and how tightly coupled the code is. Tightly coupled code with many interactions fails in surprising ways (Perrow), so prefer small steps there or leave it for a human.
 - **Essential or accidental complexity** (Brooks): only accidental complexity is a target.
 
 Skip anything already closed as rejected in the findings ledger unless the evidence has changed.
 
 ## Output
 
-At most `max_deep_dives` hypotheses (from config), ranked. Each becomes an issue labelled `diet:hypothesis` with the signal evidence attached.
+At most `max_deep_dives` hypotheses (from config), ranked. Each becomes an issue labelled `diet:hypothesis` with the signal evidence attached. Pairs held by the rule of three go in one ledger issue, not one each.
