@@ -15,7 +15,7 @@ One finding per issue. Do not bundle several files or several smells into one hy
 
 A hypothesis is a claim that can be proven wrong, e.g. "`formatPrice` in `web/` and `api/` encode the same rounding rule; only the API version is used."
 
-## Filters before ranking
+## Filters
 
 **Rule of three.** Two similar pieces of code are not yet a pattern, and a shared abstraction built from two examples usually fits neither. With two copies, record the pair in the ledger and hold. Go ahead when there are three or more, when the copies have already drifted apart by accident, or when one copy is unused (that is dead code, and deleting it needs no abstraction).
 
@@ -29,14 +29,11 @@ Three "no" answers make it a candidate to merge into its neighbour or remove. Th
 
 **Factor of safety.** Promote a hypothesis only when the evidence clears the bar with margin: two independent signals agree (for example a duplicate match and co-change in git history), or one signal is conclusive on its own (an exact copy, zero references). When the evidence can be read two ways, hold it in the ledger. A missed finding costs one more day; a wrong one costs trust in every later run.
 
-## Rank by value (value engineering)
+## Take candidates in the script's order
 
-For each remaining hypothesis ask what function the code serves and what it costs to keep, then estimate:
+Run `python ../../scripts/rank.py` (path relative to this skill, run from the target repo root) before anything else. It groups the signals into candidates, orders them by things that can be counted (whether the copies disagree, parts of the system crossed, independent sources agreeing, files), and writes `.diet-code/ranking.json`. The rule is in the script's docstring and nowhere else.
 
-- **Predictability**: between two findings of similar payoff, rank first the one whose fix is hardest to get wrong (see fail-obvious in the glossary).
-- **Payoff**: production lines likely removed, cognitive load reduced, places a future change would have to touch.
-- **Risk**: test coverage nearby, and how tightly coupled the code is. Tightly coupled code with many interactions fails in surprising ways (Perrow), so prefer small steps there or leave it for a human.
-- **Essential or accidental complexity** (Brooks): only accidental complexity is a target.
+Work down that list from rank 1 until `max_deep_dives` candidates are marked to investigate. You do not reorder it and you do not promote a candidate, however strong it looks: in four runs where ranking was a judgement, six different findings were chosen. Your judgement goes into the filters. A candidate is passed over only for one of the reasons `rank.py --reasons` prints (same finding as a higher one, rule of three, new code, weak evidence, already in the ledger, intended by a decision record), and when unsure you do not skip: an investigation that rejects a finding costs less than a ranking nobody can predict.
 
 **New code is not dead code.** Something unreferenced that was added within `dead_code_min_age_days` (from the run plan; 14 by default) is more likely unfinished than abandoned. Hold it in the ledger with its author and date instead of proposing deletion. A new duplicate of existing code is still worth raising straight away.
 
@@ -44,4 +41,13 @@ Skip anything already closed as rejected in the findings ledger unless the evide
 
 ## Output
 
-At most `max_deep_dives` hypotheses (from config), ranked. Each becomes an issue labelled `diet:hypothesis` with the signal evidence attached. Everything else worth keeping goes in one ledger issue, not one each: hypotheses beyond the cap (in rank order, so the next run can start from them) and pairs held by the rule of three.
+Write `.diet-code/triage.json`: one entry per candidate, in rank order, down to the last one you investigate.
+
+```json
+[{"rank": 1, "decision": "investigate"},
+ {"rank": 2, "decision": "skip", "reason": "same-finding", "as": 1, "note": "the same pack table, listed as a constant"}]
+```
+
+Run `python ../../scripts/rank.py --check .diet-code/triage.json`. It refuses a missing decision, a skip without a listed reason and a note, and anything investigated out of order; fix the file and run it again.
+
+Each candidate marked `investigate` becomes an issue labelled `diet:hypothesis` (how to open one on this run's `platform` is in `../../references/platforms/`), with its rank, the counts from `ranking.json`, its signals and supporting signals, and every candidate skipped above it with the reason, so a deviation from the script's order can be seen in the issue. Evidence from a `same-finding` candidate goes into the issue it names. Everything else worth keeping goes in one ledger issue, not one each: skipped candidates with their reasons, and the rest of the list in rank order, so the next run can start from it.

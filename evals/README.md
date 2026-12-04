@@ -57,4 +57,4 @@ What must not vary: traps intact, tests passing, no production lines added. What
 
 - Re-measure the spread after each change that is meant to narrow it.
 - Per-skill test cases in the `claude plugin eval` layout.
-- A scripted ranking in triage, so the top findings stop changing between runs.
+- A full run with the scripted ranking (`scripts/rank.py`); so far it has been measured on scan outputs and on triage alone.

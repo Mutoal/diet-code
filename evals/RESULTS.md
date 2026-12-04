@@ -29,7 +29,7 @@ Runs 2a, 2b and 2c used the same skills on identical copies of the repo, so thei
 | Whether a one-day-old unused file is deleted | deleted in 3 runs, held in 1 | No rule | Unreferenced code newer than 14 days is held, not deleted |
 | Scan coverage | 11 to 15 of 16 | The cheapest model ran the scan in 2b and 2c; the scan had no fixed checklist | Scan defaults to the middle tier and must report on every signal type |
 | Phases run | docs-sync skipped in 2a and 2b; models not passed in 2a | The orchestrator worked out order and models from prose | `scripts/run_plan.py` prints the phases, agents and models; the orchestrator follows it |
-| Which three findings are investigated | 6 different findings across 4 runs | Ranking is a judgement | Not addressed yet |
+| Which three findings are investigated | 6 different findings across 4 runs | Ranking is a judgement | `scripts/rank.py` orders the candidates; triage may pass one over only for a listed reason (see below) |
 | Cost | $1.05 to $2.50 | Follows from the above, plus Opus for plan and verify | Not a target in itself |
 
 The changes in the last column have not been measured yet. The next three runs will show whether the spread narrowed.
@@ -57,3 +57,18 @@ What still varies: how finely a question is answered (one to six answers each) a
 All five runs also reported things that were not planted and are true of the fixture: sell-through is a ratio of sums in the API and the warehouse but an average of weekly rates in both dashboard cards; Python rounds half to even where TypeScript rounds half up; the TypeScript order form accepts negative cases that Python rejects. These should join the answer key.
 
 Limits: this measured the scan alone. The full pipeline has not been rerun with it, and five runs is a small sample.
+
+## 2026-12-03, later: ranking by script
+
+Which findings are investigated was a judgement, and four full runs chose six different findings. `scripts/rank.py` now groups signals into candidates (same family, same files) and orders them by whether the copies disagree, parts of the system crossed, independent sources agreeing, and files. Triage works down that order, may pass a candidate over only for one of six listed reasons, and a check refuses anything else.
+
+| | Before (4 full runs) | After |
+| --- | --- | --- |
+| Top three, script alone, on the five scan outputs above | not applicable | pack sizes, net revenue, sell-through rate, in that order, in all five |
+| Top five, script alone, on the same five | not applicable | the same three, then two that differ: nine different candidates across the five runs |
+| Findings investigated, same repo | 6 different across 4 runs; 1 chosen every time | 3 across 3 triage runs seeded with one scan output (scs2); all 3 chosen every time, none passed over |
+| Cost of triage alone | not separable | about $0.14 on Sonnet, under 30 seconds |
+
+What still varies: ranks four and five follow how the reading pass splits a concept (pack sizes also appears as a pack code list, a conversion function and a validation rule), and issue titles and length differ between triage runs. Week number, investigated in three of the four earlier runs, now ranks ninth to thirteenth: its copies are both in the back end, so it crosses one or two parts where the top three cross three.
+
+Limits: the three triage runs passed nothing over, so the listed reasons have not been exercised by a model, only by hand against the check. No full run has used the ranking yet.
