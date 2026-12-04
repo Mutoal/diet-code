@@ -122,6 +122,79 @@ class Mine(Base):
         self.assertEqual((out["profile"], out["vision"], out["action"]), ("mine", "touched", "full"))
 
 
+class MineInARun(Base):
+    """What the other scripts do with the scope."""
+
+    def signals(self):
+        return json.loads((self.repo / ".serpette/signals.json").read_text())
+
+    def test_scan_keeps_only_signals_that_touch_the_vision(self):
+        other = "def {name}(items):\n    seen = []\n    for item in items:\n        if item.sku not in seen:\n            seen.append(item.sku)\n    return sorted(seen)\n"
+        self.commit({"orders/copy_a.py": other.format(name="copy_a"), "orders/copy_b.py": other.format(name="copy_b")}, COLLEAGUE)
+        out = self.run_script("scan.py", "--full", "--no-tools")
+        self.assertIn("vision touched: 5 files", out["scope"])
+        vision = set(self.run_script("scope.py")["vision_files"])
+        located = [s for s in self.signals() if s["locations"]]
+        self.assertTrue(located)
+        for s in located:
+            self.assertTrue(vision & {l.split(":")[0].split(" ")[0] for l in s["locations"]}, s)
+        pairs = [sorted(l.split(":")[0] for l in s["locations"]) for s in located if s["kind"] == "duplication"]
+        self.assertIn(["orders/totals.py", "payments/totals.py"], pairs, "my copy of their helper is seen")
+        self.assertNotIn(["orders/copy_a.py", "orders/copy_b.py"], pairs, "two copies in their code are not mine to read")
+        self.write(".serpette/config.yaml", "profile: solo\nplatform: local\n")
+        self.run_script("scan.py", "--full", "--no-tools")
+        self.assertIn(["orders/copy_a.py", "orders/copy_b.py"], [sorted(l.split(":")[0] for l in s["locations"]) for s in self.signals() if s["kind"] == "duplication"])
+
+    def test_action_decides_the_phases(self):
+        phases = lambda: [p["phase"] for p in self.run_script("run_plan.py")["phases"]]  # noqa: E731
+        self.assertEqual(phases(), ["scan", "fast-lane specify", "fast-lane execute", "fast-lane verify", "triage", "investigate"])
+        self.write(".serpette/config.yaml", "action: report\n")
+        self.assertEqual(phases(), ["scan", "triage", "investigate"])
+        self.write(".serpette/config.yaml", "action: full\n")
+        self.assertEqual(phases()[-5:], ["plan", "specify", "execute", "verify", "docs-sync"])
+
+    def test_run_plan_says_what_the_run_covers(self):
+        plan = self.run_script("run_plan.py")
+        self.assertEqual({k: plan[k] for k in ("profile", "vision", "action", "vision_files", "reach_files", "scope_label")},
+                         {"profile": "mine", "vision": "touched", "action": "safe", "vision_files": 5, "reach_files": 3, "scope_label": ""})
+        self.write(".serpette/config.yaml", "profile: team\nscope: [payments/]\nscope_name: payments\n")
+        self.assertEqual(self.run_script("run_plan.py")["scope_label"], "serpette:scope/payments")
+
+    def test_ranking_marks_a_candidate_that_crosses_the_reach_and_names_the_owner(self):
+        self.run_script("scan.py", "--full", "--no-tools")
+        self.run_script("rank.py")
+        ranking = json.loads((self.repo / ".serpette/ranking.json").read_text())
+        copy = next(c for c in ranking if c["files"] == ["orders/totals.py", "payments/totals.py"])
+        self.assertEqual((copy["reach"], copy["outside"]), ("crosses", [{"file": "orders/totals.py", "owners": ["@org/orders"]}]))
+        self.write("d.json", json.dumps([{"rank": c["rank"], "decision": "investigate"} for c in ranking]))
+        theirs = [c["rank"] for c in ranking if c["reach"] == "outside"]
+        for rank in theirs:
+            self.assertIn(f"rank {rank}: no file of it is in reach", self.run_script("rank.py", "--check", "d.json", code=1))
+
+    def test_nothing_touched_lately_is_a_skip(self):
+        self.git("config", "user.email", "newcomer@example.com")
+        self.git("reset", "-q")
+        self.assertEqual(self.run_script("change_budget.py"), "skip")
+        self.assertIn("nothing touched", self.stderr)
+
+    def test_fast_lane_holds_what_is_outside_the_reach(self):
+        dead = "def unused_tool():\n    return 1\n"
+        self.commit({"orders/old_tool.py": dead.replace("unused_tool", "unused_helper")}, COLLEAGUE, "2020-01-03T12:00:00")
+        self.commit({"payments/old_tool.py": dead}, ME, "2020-01-03T12:00:00")
+        self.commit({"payments/old_tool.py": dead + "\n"}, ME)  # touched again lately; first written long ago
+        signals = [{"id": f"S-{n}", "kind": "dead-code", "source": "vulture", "subject": "", "evidence": "unused function 'unused'",
+                    "locations": [f"{part}/old_tool.py:1"]} for n, part in enumerate(("orders", "payments"))]
+        self.write(".serpette/signals.json", json.dumps(signals))
+        # the lane wants code unchanged for 14 days, and touched means changed lately: look 20 days ahead
+        later = (__import__("datetime").date.today() + __import__("datetime").timedelta(days=20)).isoformat()
+        self.run_script("fast_lane.py", "--today", later)
+        plan = json.loads((self.repo / ".serpette/fast_lane.json").read_text())
+        self.assertEqual([i["path"] for g in plan["groups"] for i in g["items"]], ["payments/old_tool.py"])
+        held = {h["item"]: h["reason"] for h in plan["held"]}
+        self.assertIn("outside the reach", held.get("orders/old_tool.py", str(held)))
+        self.assertIn("@org/orders", held["orders/old_tool.py"])
+
+
 class Team(Base):
     config = "profile: team\nplatform: local\nowner: [@org/payments]\n"
 

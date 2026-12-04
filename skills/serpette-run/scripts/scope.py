@@ -74,7 +74,10 @@ def owners(path, rules):
 
 def touched(config, files):
     me = git("config", "user.email").strip()
-    mine = git("log", f"--since={config['touched_days']} days ago", "-F", f"--author={me}", "--name-only", "--format=").splitlines() if me else []
+    since, rest = f"{config['touched_days']} days ago", ["-F", f"--author={me}", "--name-only", "--format="]
+    # As a filter: plain --since stops at the first older commit, and history is not always in date order.
+    log = subprocess.run(["git", "log", f"--since-as-filter={since}", *rest], capture_output=True, text=True)
+    mine = (log.stdout if log.returncode == 0 else git("log", f"--since={since}", *rest)).splitlines() if me else []
     working = [line[3:].split(" -> ")[-1].strip('"') for line in git("status", "--porcelain").splitlines() if not line.startswith("??")]
     return sorted(set(mine + working) & set(files))
 

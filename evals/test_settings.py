@@ -35,7 +35,9 @@ class SettingsTest(unittest.TestCase):
         return next(s for s in self.run_script("settings.py", "show")["settings"] if s["key"] == key)
 
     def models(self):
-        return {p["phase"]: p["model"] for p in self.run_script("run_plan.py")["phases"]}
+        """The model each phase gets, as the config loader resolves it (the run plan lists only this run's phases)."""
+        return {s["key"][7:]: s["value"] for s in self.run_script("settings.py", "show")["settings"]
+                if s["key"].startswith("models.") and s["key"] != "models.all"}
 
     def test_show_lists_every_setting_with_its_default_and_what_it_does(self):
         out = self.run_script("settings.py", "show")

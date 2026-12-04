@@ -100,6 +100,10 @@ def main():
     )
 
     STATE_DIR.mkdir(exist_ok=True)
+    if cfg["vision"] == "touched" and not scope["touched"]:
+        print(f"nothing touched by you in the last {cfg['touched_days']} days: nothing for this run to read", file=sys.stderr)
+        print("skip")
+        return
     if full_due:
         Path(STATE_DIR / "changed_files.txt").write_text("")
         print("full")

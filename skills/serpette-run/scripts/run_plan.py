@@ -10,7 +10,12 @@ import argparse
 import json
 from pathlib import Path
 
+from scope import refuse_unusable, resolve
 from serpette_config import load_config
+
+# What a run may do decides which phases it has. `safe` makes only the removals a script has proved.
+REPORT = ["scan", "triage", "investigate"]
+ACTIONS = {"report": REPORT, "safe": REPORT + ["fast-lane specify", "fast-lane execute", "fast-lane verify"]}
 
 PHASES = [
     ("scan", "serpette-scanner", "once, after scripts/scan.py has run: the reading pass"),
@@ -32,10 +37,17 @@ def main():
     parser.add_argument("--run-type", choices=["backlog", "incremental", "full"], default="full")
     backlog = parser.parse_args().run_type == "backlog"
     config = load_config()
+    scope = resolve(config)
+    refuse_unusable(scope)
+    allowed = ACTIONS.get(config["action"])
+    count = lambda files: "all" if files is None else len(files)  # noqa: E731
     lane = "off" if str(config["fast_lane"]).lower() in ("off", "false", "no", "0") else "on"
     print(json.dumps({
         "scripts": str(Path(__file__).resolve().parent),
         "platform": config["platform"],
+        "profile": config["profile"], "vision": config["vision"], "action": config["action"],
+        "vision_files": count(scope["vision_set"]), "reach_files": count(scope["reach_set"]),
+        "scope_label": f"serpette:scope/{config['scope_name']}" if config["scope_name"] else "",
         "max_deep_dives": config["quiet_day_backlog"] if backlog else config["max_deep_dives"],
         "dead_code_min_age_days": config["dead_code_min_age_days"],
         "fast_lane": lane,
@@ -44,7 +56,7 @@ def main():
         "phases": [{"phase": phase, "agent": agent, "model": config["models"].get(phase.replace(" ", "-"), config["models"].get(phase.split()[-1], "sonnet")),
                     "when": when}
                    for phase, agent, when in PHASES
-                   if (lane == "on" or not phase.startswith("fast-lane"))
+                   if (lane == "on" or not phase.startswith("fast-lane")) and (allowed is None or phase in allowed)
                    # a backlog run has no fresh scan, so nothing that depends on one
                    and not (backlog and (phase in ("scan", "triage") or phase.startswith("fast-lane")))],
     }, indent=2))

@@ -152,6 +152,12 @@ class Rules:
         self.assertEqual((out["slots"], len(out["work"]), out["queue"]), ("all", 3, []),
                          "everything part-way and everything in the queue that no open branch holds")
 
+    def test_finding_outside_the_reach_is_listed_and_never_worked(self):
+        self.label(3, "serpette:outside-reach")
+        out = self.run_script("backlog.py", "take", "--run-type", "full")
+        self.assertEqual(self.numbers(out["outside_reach"]), [3])
+        self.assertNotIn(3, [int(w["issue"]) for w in out["work"]])
+
     def test_blocked_issue_stops_new_work(self):
         self.label(3, "serpette:blocked")
         out = self.run_script("backlog.py", "take", "--run-type", "full")
