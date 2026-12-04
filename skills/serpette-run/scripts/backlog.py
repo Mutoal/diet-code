@@ -20,7 +20,7 @@ import json
 import re
 import sys
 
-from serpette_config import load_config
+from serpette_config import load_config, slots as cap
 from tracker import TrackerError, git, step_of, tracker
 
 STAGES = [("serpette:verified", None), ("serpette:in-progress", "verify"), ("serpette:specified", "execute"),
@@ -143,9 +143,10 @@ def survey(write):
 
 
 def take(out, cfg, where, entries, run_type):
-    slots = cfg["quiet_day_backlog"] if run_type == "backlog" else cfg["max_deep_dives"]
+    limit = cfg["quiet_day_backlog"] if run_type == "backlog" else cfg["max_deep_dives"]
     if "stopped" in out:
-        slots = 0
+        limit = 0
+    slots = cap(limit)
     work = out["in_flight"][:slots]
     today = dt.date.today().isoformat()
     for item in entries[:max(slots - len(work), 0)]:
@@ -156,7 +157,7 @@ def take(out, cfg, where, entries, run_type):
                               f"{item['number']}. Promoted to issue {ident} on {today}: {item['title']}\n\n")
         work.append({"issue": ident, "title": item["title"], "start_at": "investigate"})
     out["queue"] = out["queue"][max(slots - len(out["in_flight"][:slots]), 0):]
-    out.update(run_type=run_type, slots=slots, work=work)
+    out.update(run_type=run_type, slots=limit, work=work)
 
 
 def main():

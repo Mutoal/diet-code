@@ -144,6 +144,14 @@ class Rules:
         out = self.run_script("backlog.py", "take", "--run-type", "backlog")
         self.assertEqual([(int(w["issue"]), w["start_at"]) for w in out["work"]], [(4, "verify")])
 
+    def test_the_cap_on_investigations_can_be_lifted(self):
+        self.write(".serpette/config.yaml", f"platform: {self.platform}\nmax_deep_dives: 1\n")
+        self.assertEqual(len(self.run_script("backlog.py", "take", "--run-type", "full")["work"]), 1)
+        self.write(".serpette/config.yaml", f"platform: {self.platform}\nmax_deep_dives: all\n")
+        out = self.run_script("backlog.py", "take", "--run-type", "full")
+        self.assertEqual((out["slots"], len(out["work"]), out["queue"]), ("all", 3, []),
+                         "everything part-way and everything in the queue that no open branch holds")
+
     def test_blocked_issue_stops_new_work(self):
         self.label(3, "serpette:blocked")
         out = self.run_script("backlog.py", "take", "--run-type", "full")

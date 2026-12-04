@@ -354,3 +354,11 @@ Changed, by script check only and with no model run: the specifier writes the st
 
 To look at in the next run that reaches specify: that no step issue is opened, that the spec is one comment in the fixed shape, and that the implementer's commits carry `S<n>:`. The verifier's traceability check reads steps from that comment; nothing has measured whether it finds them as easily as it found issues.
 
+## 2026-12-04: settings skill
+
+`scripts/settings.py` shows, sets and resets every setting the scripts read, one line of `.serpette/config.yaml` at a time, and refuses a value they could not use. Two settings are new: `max_deep_dives: all` lifts the cap on investigations (the cap on open pull requests still applies), and `models.all` sets the model for every phase that has no line of its own. `evals/test_settings.py` has 10 checks and no model.
+
+The `serpette-settings` skill was tried once, through headless Claude Code on a copy of the config template, with the request "investigate every finding in a run, and use opus for all the phases": $0.54, 6 turns. It loaded the skill, ran `show`, set both settings through the script, and passed on both cautions word for word. The template names every phase, so `models.all` alone would have changed nothing; the script said which phases kept a line of their own and the agent reset the nine of them. The skill says to ask before doing that, and it did not, on a request that said "all the phases". One run on one wording: nothing here says how it does with a vague request, where it is meant to ask.
+
+No run has used `max_deep_dives: all` or a non-default model, so their cost and spread are unknown.
+
