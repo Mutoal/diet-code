@@ -19,7 +19,7 @@ platform: github
 dead_code_min_age_days: 14
 
 # Model per phase. scripts/run_plan.py resolves these; agent files do not set a model.
-# The scan stays on the middle tier: on the test repo the cheapest tier missed up to a third of the planted problems.
+# scan stays on sonnet: on the test repo haiku named every planted problem (16 of 16 runs, about $0.04 against $0.31) but mislabelled a drift in 3 runs and cited missing lines in 4; sonnet did neither in 6. See evals/RESULTS.md.
 models:
   scan: sonnet
   triage: sonnet

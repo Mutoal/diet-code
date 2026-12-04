@@ -13,6 +13,8 @@ DEFAULTS = {
     "dead_code_min_age_days": 14,
     "platform": "github",
     "lenses": [],
+    # scan stays on sonnet: haiku named every planted problem in 16 of 16 reading passes, but 3 mislabelled a drift
+    # as agreeing and 4 cited lines that do not exist (sonnet: 0 of 6 for both). See evals/RESULTS.md.
     "models": {"scan": "sonnet", "triage": "sonnet", "investigate": "sonnet", "plan": "opus",
                "specify": "sonnet", "execute": "sonnet", "verify": "opus", "docs-sync": "haiku"},
 }
