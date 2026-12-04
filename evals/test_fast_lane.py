@@ -60,7 +60,9 @@ def main():
     signals_file.write_text(json.dumps(signals + fake))
     _, taken_with_traps, held = lane()
     trap_files = {path for trap in spec.TRAPS for path, _ in trap["keep"]}
-    expect("flagged traps are all held", taken_with_traps == spec.FAST_LANE_TAKE and trap_files <= set(held), str(sorted(held)))
+    # A held dependency is recorded as "<manifest> <package>", so match a trap's file as a prefix too.
+    trap_held = all(any(h == path or h.startswith((path + " ", path + ":")) for h in held) for path in trap_files)
+    expect("flagged traps are all held", taken_with_traps == spec.FAST_LANE_TAKE and trap_held, str(sorted(held)))
     signals_file.write_text(json.dumps(signals))
 
     # Switch, cap, keep list.
