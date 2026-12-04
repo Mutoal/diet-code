@@ -11,7 +11,7 @@ To run a maintenance pass on a repository, read and follow `skills/serpette-run/
 | Skill | Path | Purpose |
 | --- | --- | --- |
 | serpette-run | skills/serpette-run/SKILL.md | Orchestrator: picks run type, dispatches phases, keeps state |
-| serpette-scan | skills/serpette-scan/SKILL.md | Reading pass: knowledge defined in more than one place (after `scripts/scan.py`) |
+| serpette-scan | skills/serpette-scan/SKILL.md | Reading pass: knowledge defined in more than one place (after `skills/serpette-run/scripts/scan.py`) |
 | serpette-triage | skills/serpette-triage/SKILL.md | Turn signals into ranked, named hypotheses |
 | serpette-investigate | skills/serpette-investigate/SKILL.md | Confirm or reject a hypothesis |
 | serpette-plan | skills/serpette-plan/SKILL.md | Plan safe steps (Mikado graph) |
@@ -20,9 +20,9 @@ To run a maintenance pass on a repository, read and follow `skills/serpette-run/
 | serpette-verify | skills/serpette-verify/SKILL.md | Independently check the goal was met |
 | serpette-docs-sync | skills/serpette-docs-sync/SKILL.md | Keep docs and names consistent with code |
 
-Shared material lives in `references/` (vocabulary, domain lenses, platform commands) and `scripts/` (deterministic checks).
+Shared material lives inside the orchestrator skill: `skills/serpette-run/references/` (vocabulary, domain lenses, platform commands) and `skills/serpette-run/scripts/` (deterministic checks).
 
-`scripts/fast_lane.py` picks the removals that need no investigation; the rules are in `references/fast-lane.md`.
+`skills/serpette-run/scripts/fast_lane.py` picks the removals that need no investigation; the rules are in `skills/serpette-run/references/fast-lane.md`.
 
 Run each phase in a fresh session or sub-agent, with only the inputs listed in `skills/serpette-run/SKILL.md`. `agents/` holds ready-made sub-agent definitions for Claude Code; they also document which tools each phase should have. The session that verifies a change must not be the one that made it.
 
@@ -31,5 +31,5 @@ Run each phase in a fresh session or sub-agent, with only the inputs listed in `
 - Prefer deletion. The best change removes code and keeps behaviour.
 - Do not remove anything until you know why it exists.
 - Never edit the acceptance criteria or frozen tests of the task you are implementing.
-- Report numbers from `scripts/`, not from your own estimate.
+- Report numbers from the scripts, not from your own estimate.
 - If verification fails or tests are already failing, stop making changes and report it.

@@ -21,11 +21,11 @@ Each acceptance criterion names the evidence it comes from (the signal and the c
 
 ## Tickets
 
-Create the parent issue and one sub-issue per Mikado step (see `../../references/platforms/` for the commands). Label the parent `serpette:specified`.
+Create the parent issue and one sub-issue per Mikado step (see `../serpette-run/references/platforms/` for the commands). Label the parent `serpette:specified`.
 
 ## Fast-lane groups
 
-When you are given a fast-lane issue body file instead of a planned issue, `scripts/fast_lane.py` has already written the spec, and its acceptance criteria are a check the same script runs. Open one issue with the file's first line as the title and the rest as the body, unchanged, labelled `serpette:fast-lane` and `serpette:specified`. Write no sub-issues and no tests, and add or remove no item: the list was decided by rules, and a list that a model can adjust is no longer the same from run to run. Report the issue number.
+When you are given a fast-lane issue body file instead of a planned issue, `../serpette-run/scripts/fast_lane.py` has already written the spec, and its acceptance criteria are a check the same script runs. Open one issue with the file's first line as the title and the rest as the body, unchanged, labelled `serpette:fast-lane` and `serpette:specified`. Write no sub-issues and no tests, and add or remove no item: the list was decided by rules, and a list that a model can adjust is no longer the same from run to run. Report the issue number.
 
 ## Locking
 

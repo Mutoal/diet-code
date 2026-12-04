@@ -37,7 +37,7 @@ Pick the first kind that fits:
 | `intended` | The code does something that looks wrong and may be deliberate | `--question` stating what it does today, as "Is it intended that ...?" |
 
 ```
-python ../../scripts/questions.py add --kind <kind> --finding <issue> \
+python ../serpette-run/scripts/questions.py add --kind <kind> --finding <issue> \
   --about <path#name> [--about ...] --why "<what waits, and what would change for whom>"
 ```
 
@@ -51,7 +51,7 @@ The script answers one of:
 
 ## Picking answers up (start of every run)
 
-`python ../../scripts/questions.py status` lists open and answered questions and, for each finding labelled `serpette:needs-human`, one action:
+`python ../serpette-run/scripts/questions.py status` lists open and answered questions and, for each finding labelled `serpette:needs-human`, one action:
 
 | Action | Meaning | What the orchestrator does |
 | --- | --- | --- |
@@ -63,4 +63,4 @@ The script answers one of:
 
 ## Recording answers (docs-sync)
 
-`python ../../scripts/questions.py records` writes one decision record in `docs/decisions/` per answered question that has none. Each carries a line `Answers: <id> <kind> <anchors>`. That line is the durable memory: `add` reads it, so the question is not asked again even if `.serpette/` is lost. Do not edit or remove it.
+`python ../serpette-run/scripts/questions.py records` writes one decision record in `docs/decisions/` per answered question that has none. Each carries a line `Answers: <id> <kind> <anchors>`. That line is the durable memory: `add` reads it, so the question is not asked again even if `.serpette/` is lost. Do not edit or remove it.

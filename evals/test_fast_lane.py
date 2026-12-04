@@ -32,13 +32,13 @@ def main():
         return subprocess.run(command, cwd=repo, capture_output=True, text=True, check=check)
 
     def lane(*extra):
-        run(sys.executable, str(ROOT / "scripts/fast_lane.py"), *TODAY, *extra)
+        run(sys.executable, str(ROOT / "skills/serpette-run/scripts/fast_lane.py"), *TODAY, *extra)
         plan = json.loads((repo / ".serpette/fast_lane.json").read_text())
         taken = {g["group"]: [f"{i['path']} {i['name']}".strip() for i in g["items"]] for g in plan["groups"]}
         return plan, taken, {h["item"]: h["reason"] for h in plan["held"]}
 
     subprocess.run([sys.executable, str(ROOT / "evals/make_fixture_repo.py"), str(repo)], check=True, capture_output=True)
-    run(sys.executable, str(ROOT / "scripts/scan.py"), "--full")
+    run(sys.executable, str(ROOT / "skills/serpette-run/scripts/scan.py"), "--full")
     signals_file = repo / ".serpette/signals.json"
     signals = json.loads(signals_file.read_text())
     expect("scan ran every outside tool", not any(s["kind"] == "tooling" for s in signals))
@@ -81,7 +81,7 @@ def main():
 
     # A correct branch passes the check; a branch that also touches a trap fails it.
     def check(group):
-        result = run(sys.executable, str(ROOT / "scripts/fast_lane.py"), "--check", group, check=False)
+        result = run(sys.executable, str(ROOT / "skills/serpette-run/scripts/fast_lane.py"), "--check", group, check=False)
         return json.loads(result.stdout)
 
     def commit(message):

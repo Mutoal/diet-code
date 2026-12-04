@@ -80,7 +80,7 @@ serpette is a maintenance crew, not a build-time assistant. It pairs well with i
 
 ## Foundations
 
-The vocabulary and method come from Fowler, Feathers, Beck, Ousterhout, Tornhill, the Mikado Method, Brooks, Parnas, Lehman, Naur, and from other engineering fields: lean manufacturing, value engineering, design for assembly and axiomatic design. See [references/glossary.md](references/glossary.md) and [references/sources.md](references/sources.md).
+The vocabulary and method come from Fowler, Feathers, Beck, Ousterhout, Tornhill, the Mikado Method, Brooks, Parnas, Lehman, Naur, and from other engineering fields: lean manufacturing, value engineering, design for assembly and axiomatic design. See [references/glossary.md](skills/serpette-run/references/glossary.md) and [references/sources.md](skills/serpette-run/references/sources.md).
 
 ## License
 

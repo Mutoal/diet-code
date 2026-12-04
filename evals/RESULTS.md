@@ -278,3 +278,9 @@ What still varies or is wrong:
 - **Record keeping on the local platform differs.** Branch names (`serpette/001-fast-backend-code` against `serpette/fast-backend-code`), the docs branch name, the `verified` label on split-off issues, and whether pull and review files were written all differ between runs.
 - **Split-off parts differ.** The behaviour-keeping part of net revenue and sell-through was tests only in one run and a small helper in the others.
 - Five to seven questions were left for a person per run; nothing answered them, so that loop was not exercised here.
+
+## 2026-12-03, late: installing with the skills CLI
+
+`npx skills add Mutoal/serpette` copied the nine `SKILL.md` files and nothing else, so every skill pointed at scripts and references that were not there. The shared `scripts/` and `references/` folders now live inside the orchestrator skill, `skills/serpette-run/`, and the other skills reach them as `../serpette-run/...`. `evals/test_paths.py` checks every such path.
+
+One scan-only run in a test repo with only the skills-CLI install (no plugin loaded): the skill found the scripts through the new paths and the scan named 19 of 19 findings, for $0.38. A full run through this route, and a full run through the plugin since the move, have not been done.
