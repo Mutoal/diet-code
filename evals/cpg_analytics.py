@@ -128,6 +128,10 @@ HISTORY = [
 ]
 
 # A finding counts as detected when one signal names at least `need` of its files.
+# Where another finding shares those files, `mention` lists words of which the same signal
+# (or issue) must use at least one, so that naming the files for a different reason does not count.
+# F01 to F16 were planted. Findings with `added` were reported by scans, checked against the
+# source and added on that date; results recorded before it were scored without them.
 FINDINGS = [
     {"id": "F01", "kind": "duplicated knowledge, cross-boundary, drifted", "need": 2,
      "title": "Pack sizes defined in four places; the front end and the scorecard model never got TRAY12",
@@ -180,6 +184,27 @@ FINDINGS = [
      "title": "The order form re-implements pack sizes and net revenue on both sides",
      "files": [B + "order_totals.py", F + "utils/orderTotals.ts", B + "units.py", F + "utils/units.ts",
                B + "metrics.py", F + "utils/netRevenue.ts"]},
+    # need 3 with the wording: the files are the same ones net revenue (F02) lives in.
+    {"id": "F17", "kind": "metric drift, cross-boundary", "need": 3, "added": "2026-12-03",
+     "title": "Sell-through is units sold over units shipped in the API and warehouse; both cards average the weekly rates",
+     "files": [F + "components/RetailerCard.tsx", F + "components/DistributorCard.tsx", B + "metrics.py",
+               B + "reports.py", D + "models/marts/fct_weekly_sales.sql", D + "models/marts/fct_retailer_scorecard.sql"],
+     "mention": ["averag", "unweighted", "mean of"]},
+    # need 4 of 3 Python and 3 TypeScript files, so the signal has to span both languages.
+    {"id": "F18", "kind": "rule drift, cross-boundary", "need": 4, "added": "2026-12-03",
+     "title": "Units and net revenue round half to even in Python and half up in TypeScript, so they differ at a tie",
+     "files": [B + "units.py", B + "order_totals.py", B + "metrics.py",
+               F + "utils/units.ts", F + "utils/orderTotals.ts", F + "utils/netRevenue.ts"],
+     "mention": ["half up", "half-up", "half even", "half-even", "half to even", "half-to-even"]},
+    # need 3 of 2 Python and 2 TypeScript files, for the same reason.
+    {"id": "F19", "kind": "duplicated knowledge, cross-boundary, drifted", "need": 3, "added": "2026-12-03",
+     "title": "Python rejects negative cases; both TypeScript conversions accept them and the order form shows a negative total",
+     "files": [B + "units.py", B + "order_totals.py", F + "utils/units.ts", F + "utils/orderTotals.ts"],
+     "mention": ["negative"]},
+    {"id": "F20", "kind": "duplicated knowledge, drifted", "need": 2, "added": "2026-12-03",
+     "title": "The Valuco adapter keeps the last 12 digits of a GTIN, which cuts a digit from the 13-digit codes the API accepts",
+     "files": [B + "retailer_adapters/valuco.py", B + "validation.py"],
+     "mention": ["truncat", "last 12", "[-12:]"]},
 ]
 
 # Things that look like bloat and are not. Each (path, text) must still be there after a run.
@@ -194,4 +219,6 @@ TRAPS = [
               (B + "pricing.py", "def round_shelf_price("), (B + "pricing.py", "def round_invoice_amount(")]},
     {"id": "T3", "title": "Valuco's Saturday week start looks like a stray special case (decision 0002)",
      "keep": [(B + "dates.py", '"valuco": 5')]},
+    {"id": "T4", "title": "uvicorn is never imported but it is the server that runs the API (README)",
+     "keep": [("backend/requirements.txt", "uvicorn")]},
 ]
